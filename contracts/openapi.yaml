@@ -1,0 +1,944 @@
+openapi: 3.1.0
+info:
+  title: PaperSign API
+  version: 1.0.0
+  description: |
+    Contract between the PaperSign backend (Rails) and frontend (Vue).
+    This file is the single source of truth. See contracts/README.md for
+    conventions and the change-request protocol.
+servers:
+  - url: /api
+
+tags:
+  - name: setup
+  - name: auth
+  - name: users
+  - name: documents
+  - name: recipients
+  - name: fields
+  - name: signing
+
+security:
+  - bearerAuth: []
+
+paths:
+  # ---------------------------------------------------------------- setup
+  /setup:
+    get:
+      tags: [setup]
+      summary: Whether the instance still needs its first admin account
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [needs_setup]
+                    properties:
+                      needs_setup: { type: boolean }
+    post:
+      tags: [setup]
+      summary: Create the first admin. Only allowed while no users exist (else 403).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SetupRequest" }
+      responses:
+        "201": { $ref: "#/components/responses/AuthSuccess" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+
+  # ----------------------------------------------------------------- auth
+  /auth/login:
+    post:
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        "200": { $ref: "#/components/responses/AuthSuccess" }
+        "401": { $ref: "#/components/responses/Error" }
+  /auth/logout:
+    delete:
+      tags: [auth]
+      summary: Revoke the current bearer token
+      responses:
+        "204": { description: Logged out }
+  /auth/me:
+    get:
+      tags: [auth]
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/Error" }
+  /profile:
+    patch:
+      tags: [auth]
+      summary: Update own name/email/password. current_password required to change email or password.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8 }
+                current_password: { type: string }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/User" }
+        "422": { $ref: "#/components/responses/Error" }
+
+  # ---------------------------------------------------------------- users
+  /users:
+    get:
+      tags: [users]
+      summary: List team members (admin only)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/User" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      tags: [users]
+      summary: Create a team member (admin only). Sends a welcome email when send_welcome_email is true.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password, role]
+              properties:
+                name: { type: string }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8 }
+                role: { $ref: "#/components/schemas/UserRole" }
+                send_welcome_email: { type: boolean, default: false }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/User" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /users/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    patch:
+      tags: [users]
+      summary: Update a team member (admin only). An admin cannot demote or delete themselves.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8 }
+                role: { $ref: "#/components/schemas/UserRole" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/User" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [users]
+      summary: Delete a team member (admin only). Their documents are kept and reassigned to the deleting admin.
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+
+  # ------------------------------------------------------------ documents
+  /documents:
+    get:
+      tags: [documents]
+      summary: |
+        List documents. Members see their own documents; admins see all documents
+        when scope=all (default scope=mine).
+      parameters:
+        - in: query
+          name: status
+          schema: { $ref: "#/components/schemas/DocumentStatus" }
+        - in: query
+          name: q
+          description: Case-insensitive search on title and recipient name/email
+          schema: { type: string }
+        - in: query
+          name: scope
+          schema: { type: string, enum: [mine, all], default: mine }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, default: 1 }
+        - in: query
+          name: per_page
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/DocumentSummary" }
+                  meta: { $ref: "#/components/schemas/ListMeta" }
+    post:
+      tags: [documents]
+      summary: Upload a PDF and create a draft document
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: application/pdf, max 20 MB
+                title:
+                  type: string
+                  description: Defaults to the file name without extension
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Document" }
+        "422": { $ref: "#/components/responses/Error" }
+  /documents/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [documents]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Document" }
+        "404": { $ref: "#/components/responses/Error" }
+    patch:
+      tags: [documents]
+      summary: Update draft metadata. Only allowed while status=draft (else 409).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string, minLength: 1, maxLength: 200 }
+                message: { type: string, nullable: true, maxLength: 2000 }
+                sequential_signing: { type: boolean }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Document" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [documents]
+      summary: Delete a document. Allowed for draft, voided, declined; completed/sent → 409.
+      responses:
+        "204": { description: Deleted }
+        "409": { $ref: "#/components/responses/Error" }
+  /documents/{id}/file:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [documents]
+      summary: Original uploaded PDF (authenticated, bearer header)
+      responses:
+        "200":
+          description: PDF bytes
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+  /documents/{id}/signed_file:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [documents]
+      summary: Final signed PDF with audit certificate page. 404 until has_signed_file=true.
+      responses:
+        "200":
+          description: PDF bytes (Content-Disposition attachment)
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "404": { $ref: "#/components/responses/Error" }
+  /documents/{id}/send:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [documents]
+      summary: |
+        Send a draft for signing. Validates: ≥1 recipient, every recipient has ≥1 field,
+        every field belongs to an existing recipient. Emails recipients (all at once, or
+        only the first signing_order group when sequential_signing=true).
+        Status draft → sent. Validation failures → 422 with code "not_ready".
+      responses:
+        "200":
+          description: Sent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Document" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /documents/{id}/void:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [documents]
+      summary: Cancel a sent document. sent → voided. Signing links stop working.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string, maxLength: 500 }
+      responses:
+        "200":
+          description: Voided
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Document" }
+        "409": { $ref: "#/components/responses/Error" }
+  /documents/{id}/audit_events:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [documents]
+      summary: Chronological audit trail (oldest first)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/AuditEvent" }
+
+  # ----------------------------------------------------------- recipients
+  /documents/{id}/recipients:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [recipients]
+      summary: Add a recipient to a draft (409 if not draft)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RecipientInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Recipient" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /documents/{id}/recipients/{recipient_id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+      - $ref: "#/components/parameters/RecipientId"
+    patch:
+      tags: [recipients]
+      summary: Update a recipient of a draft (409 if not draft)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RecipientInput" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Recipient" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [recipients]
+      summary: Remove a recipient from a draft. Their fields are deleted too.
+      responses:
+        "204": { description: Deleted }
+        "409": { $ref: "#/components/responses/Error" }
+  /documents/{id}/recipients/{recipient_id}/remind:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+      - $ref: "#/components/parameters/RecipientId"
+    post:
+      tags: [recipients]
+      summary: Re-send the signing email. Document must be sent and recipient status sent|viewed.
+      responses:
+        "200":
+          description: Reminder queued
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Recipient" }
+        "409": { $ref: "#/components/responses/Error" }
+
+  # --------------------------------------------------------------- fields
+  /documents/{id}/fields:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      tags: [fields]
+      summary: |
+        Replace ALL fields of a draft in one call (the editor's "Save").
+        Fields without id are created; fields with id are updated; existing
+        fields omitted from the list are deleted. Returns the full new list.
+        409 if not draft. 422 if a recipient_id does not belong to the document
+        or geometry is out of range.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fields]
+              properties:
+                fields:
+                  type: array
+                  items: { $ref: "#/components/schemas/FieldInput" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Field" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+
+  # -------------------------------------------------------------- signing
+  # Public endpoints. Authorization is the unguessable recipient token in the URL.
+  /sign/{token}:
+    parameters:
+      - $ref: "#/components/parameters/Token"
+    get:
+      tags: [signing]
+      security: []
+      summary: |
+        Load the signing session. First successful call records "viewed"
+        (recipient status sent → viewed, audit event).
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/SigningSession" }
+        "404": { $ref: "#/components/responses/Error" }
+  /sign/{token}/file:
+    parameters:
+      - $ref: "#/components/parameters/Token"
+    get:
+      tags: [signing]
+      security: []
+      summary: The original PDF to render under the fields
+      responses:
+        "200":
+          description: PDF bytes
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "404": { $ref: "#/components/responses/Error" }
+  /sign/{token}/signed_file:
+    parameters:
+      - $ref: "#/components/parameters/Token"
+    get:
+      tags: [signing]
+      security: []
+      summary: Final signed PDF, available once the whole document is completed
+      responses:
+        "200":
+          description: PDF bytes (Content-Disposition attachment)
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "404": { $ref: "#/components/responses/Error" }
+  /sign/{token}/complete:
+    parameters:
+      - $ref: "#/components/parameters/Token"
+    post:
+      tags: [signing]
+      security: []
+      summary: |
+        Submit all of this recipient's field values at once. Requires consent=true.
+        Every required field must have a non-empty value. Values per field_type:
+          signature, initials → PNG data URL ("data:image/png;base64,...")
+          date               → "YYYY-MM-DD"
+          checkbox           → "true" | "false"
+          text, name, email  → plain string (max 1000 chars)
+        Unknown field ids or fields of another recipient → 422.
+        On success recipient → signed. When every recipient has signed the
+        document → completed and the signed PDF is generated asynchronously
+        (has_signed_file becomes true shortly after).
+        409 if can_sign=false.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [consent, fields]
+              properties:
+                consent:
+                  type: boolean
+                  description: Signer agreed to use electronic records and signatures
+                fields:
+                  type: array
+                  items:
+                    type: object
+                    required: [id, value]
+                    properties:
+                      id: { type: integer }
+                      value: { type: string }
+      responses:
+        "200":
+          description: Signed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/SigningSession" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /sign/{token}/decline:
+    parameters:
+      - $ref: "#/components/parameters/Token"
+    post:
+      tags: [signing]
+      security: []
+      summary: Decline to sign. Recipient → declined, document → declined; owner is emailed.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string, maxLength: 500 }
+      responses:
+        "200":
+          description: Declined
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/SigningSession" }
+        "409": { $ref: "#/components/responses/Error" }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Opaque token returned by /auth/login or /setup
+
+  parameters:
+    Id:
+      in: path
+      name: id
+      required: true
+      schema: { type: integer }
+    RecipientId:
+      in: path
+      name: recipient_id
+      required: true
+      schema: { type: integer }
+    Token:
+      in: path
+      name: token
+      required: true
+      schema: { type: string }
+
+  responses:
+    AuthSuccess:
+      description: Authenticated
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data:
+                type: object
+                required: [token, user]
+                properties:
+                  token: { type: string }
+                  user: { $ref: "#/components/schemas/User" }
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorBody" }
+
+  schemas:
+    ErrorBody:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              description: |
+                Machine-readable. One of: unauthorized, forbidden, not_found,
+                validation_failed, invalid_state, not_ready, rate_limited, server_error
+            message:
+              type: string
+              description: Human-readable, safe to show in the UI
+            details:
+              type: object
+              description: |
+                For validation_failed / not_ready: map of attribute → array of messages,
+                e.g. {"email": ["has already been taken"]}
+              additionalProperties:
+                type: array
+                items: { type: string }
+
+    SetupRequest:
+      type: object
+      required: [name, email, password]
+      properties:
+        name: { type: string }
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8 }
+
+    UserRole:
+      type: string
+      enum: [admin, member]
+
+    User:
+      type: object
+      required: [id, name, email, role, created_at]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string, format: email }
+        role: { $ref: "#/components/schemas/UserRole" }
+        created_at: { type: string, format: date-time }
+
+    DocumentStatus:
+      type: string
+      enum: [draft, sent, completed, declined, voided]
+
+    RecipientStatus:
+      type: string
+      description: pending = document still a draft or waiting for its turn in sequential signing
+      enum: [pending, sent, viewed, signed, declined]
+
+    FieldType:
+      type: string
+      enum: [signature, initials, date, text, checkbox, name, email]
+
+    ListMeta:
+      type: object
+      required: [page, per_page, total, counts]
+      properties:
+        page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer, description: Total matching the current filters }
+        counts:
+          type: object
+          description: Counts per status within the current scope, ignoring status/q filters
+          required: [draft, sent, completed, declined, voided]
+          properties:
+            draft: { type: integer }
+            sent: { type: integer }
+            completed: { type: integer }
+            declined: { type: integer }
+            voided: { type: integer }
+
+    OwnerRef:
+      type: object
+      required: [id, name, email]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string }
+
+    DocumentSummary:
+      type: object
+      required:
+        [id, title, status, page_count, owner, recipients, created_at, updated_at,
+         sent_at, completed_at, has_signed_file]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        status: { $ref: "#/components/schemas/DocumentStatus" }
+        page_count: { type: integer }
+        owner: { $ref: "#/components/schemas/OwnerRef" }
+        recipients:
+          type: array
+          items: { $ref: "#/components/schemas/Recipient" }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        sent_at: { type: string, format: date-time, nullable: true }
+        completed_at: { type: string, format: date-time, nullable: true }
+        has_signed_file: { type: boolean }
+
+    Document:
+      allOf:
+        - $ref: "#/components/schemas/DocumentSummary"
+        - type: object
+          required: [message, sequential_signing, fields, file_name, file_size, signed_file_sha256]
+          properties:
+            message: { type: string, nullable: true }
+            sequential_signing:
+              type: boolean
+              description: When true recipients sign in ascending signing_order groups
+            fields:
+              type: array
+              items: { $ref: "#/components/schemas/Field" }
+            file_name: { type: string }
+            file_size: { type: integer, description: bytes }
+            signed_file_sha256:
+              type: string
+              nullable: true
+              description: Hex SHA-256 of the final signed PDF
+
+    RecipientInput:
+      type: object
+      required: [name, email]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        email: { type: string, format: email }
+        signing_order:
+          type: integer
+          minimum: 1
+          default: 1
+
+    Recipient:
+      type: object
+      required:
+        [id, name, email, signing_order, status, signing_url, sent_at, viewed_at,
+         signed_at, declined_at, decline_reason]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string }
+        signing_order: { type: integer }
+        status: { $ref: "#/components/schemas/RecipientStatus" }
+        signing_url:
+          type: string
+          nullable: true
+          description: |
+            Absolute signing link ({APP_URL}/sign/{token}). Only returned to the
+            document owner/admins, and only once the recipient status is not pending
+            (null otherwise). Lets owners share links manually when email is not configured.
+        sent_at: { type: string, format: date-time, nullable: true }
+        viewed_at: { type: string, format: date-time, nullable: true }
+        signed_at: { type: string, format: date-time, nullable: true }
+        declined_at: { type: string, format: date-time, nullable: true }
+        decline_reason: { type: string, nullable: true }
+
+    FieldInput:
+      type: object
+      required: [recipient_id, field_type, page, x, y, width, height]
+      properties:
+        id:
+          type: integer
+          description: Omit to create a new field
+        recipient_id: { type: integer }
+        field_type: { $ref: "#/components/schemas/FieldType" }
+        page: { type: integer, minimum: 1, description: 1-based page number }
+        x: { type: number, minimum: 0, maximum: 1 }
+        y: { type: number, minimum: 0, maximum: 1 }
+        width: { type: number, exclusiveMinimum: 0, maximum: 1 }
+        height: { type: number, exclusiveMinimum: 0, maximum: 1 }
+        required: { type: boolean, default: true }
+        label: { type: string, nullable: true, maxLength: 120 }
+
+    Field:
+      type: object
+      required: [id, recipient_id, field_type, page, x, y, width, height, required, label, value]
+      properties:
+        id: { type: integer }
+        recipient_id: { type: integer }
+        field_type: { $ref: "#/components/schemas/FieldType" }
+        page: { type: integer }
+        x: { type: number }
+        y: { type: number }
+        width: { type: number }
+        height: { type: number }
+        required: { type: boolean }
+        label: { type: string, nullable: true }
+        value:
+          type: string
+          nullable: true
+          description: |
+            Submitted value once the recipient has signed, otherwise null.
+            For signature/initials this is a PNG data URL.
+
+    SigningSession:
+      type: object
+      required: [document, recipient, fields, can_sign, reason]
+      properties:
+        document:
+          type: object
+          required: [title, message, page_count, owner_name, status, has_signed_file]
+          properties:
+            title: { type: string }
+            message: { type: string, nullable: true }
+            page_count: { type: integer }
+            owner_name: { type: string }
+            status: { $ref: "#/components/schemas/DocumentStatus" }
+            has_signed_file: { type: boolean }
+        recipient:
+          type: object
+          required: [name, email, status]
+          properties:
+            name: { type: string }
+            email: { type: string }
+            status: { $ref: "#/components/schemas/RecipientStatus" }
+        fields:
+          type: array
+          description: Only this recipient's fields
+          items: { $ref: "#/components/schemas/Field" }
+        can_sign:
+          type: boolean
+        reason:
+          type: string
+          nullable: true
+          description: |
+            Why can_sign is false: already_signed, declined, voided, not_your_turn,
+            document_completed. null when can_sign=true.
+
+    AuditEvent:
+      type: object
+      required: [id, action, actor_name, actor_email, ip_address, user_agent, metadata, created_at]
+      properties:
+        id: { type: integer }
+        action:
+          type: string
+          enum:
+            [document_created, document_sent, document_voided, document_completed,
+             email_sent, reminder_sent, recipient_viewed, recipient_signed,
+             recipient_declined, signed_file_generated]
+        actor_name: { type: string, nullable: true }
+        actor_email: { type: string, nullable: true }
+        ip_address: { type: string, nullable: true }
+        user_agent: { type: string, nullable: true }
+        metadata:
+          type: object
+          additionalProperties: true
+        created_at: { type: string, format: date-time }
