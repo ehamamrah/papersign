@@ -44,7 +44,7 @@ async fn main() -> anyhow::Result<()> {
     init_tracing(config.json_logs);
     tracing::info!(?config, "starting PaperSign backend");
 
-    let db = db::connect(&config.database_url).await?;
+    let db = db::connect(&config.database_url, config.db_max_connections).await?;
     tracing::info!("database ready, migrations applied");
     let storage = Storage::new(config.storage_dir.clone()).await?;
 
@@ -60,15 +60,8 @@ async fn main() -> anyhow::Result<()> {
 
     let (shutdown_tx, shutdown_rx) = watch::channel(false);
     let worker = tokio::spawn(jobs::run_worker(state.clone(), shutdown_rx.clone()));
-
-    let limiter = state.limiter.clone();
-    tokio::spawn(async move {
-        let mut tick = tokio::time::interval(Duration::from_secs(300));
-        loop {
-            tick.tick().await;
-            limiter.sweep();
-        }
-    });
+    tokio::spawn(jobs::run_maintenance(state.clone(), shutdown_rx.clone()));
+    crypto::warm_up().await;
 
     let bind_addr = state.config.bind_addr;
     let router = app::router(state);

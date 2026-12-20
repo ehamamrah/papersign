@@ -682,25 +682,20 @@ pub async fn void(
 
     // Everyone who already received a link learns that it no longer works.
     let owner = documents::user(&mut tx, doc.owner_id).await?;
-    for r in documents::recipients(&mut tx, doc.id).await? {
-        if r.is_pending() {
-            continue;
-        }
-        state
-            .jobs
-            .enqueue(
-                &mut tx,
-                &Job::SigningCancelled {
-                    recipient_name: r.name.clone(),
-                    recipient_email: r.email.clone(),
-                    title: doc.title.clone(),
-                    sender_name: owner.name.clone(),
-                    sender_email: owner.email.clone(),
-                    reason: reason.clone(),
-                },
-            )
-            .await?;
-    }
+    let cancellations: Vec<Job> = documents::recipients(&mut tx, doc.id)
+        .await?
+        .into_iter()
+        .filter(|r| !r.is_pending())
+        .map(|r| Job::SigningCancelled {
+            recipient_name: r.name,
+            recipient_email: r.email,
+            title: doc.title.clone(),
+            sender_name: owner.name.clone(),
+            sender_email: owner.email.clone(),
+            reason: reason.clone(),
+        })
+        .collect();
+    state.jobs.enqueue_many(&mut tx, &cancellations).await?;
     let json = documents::document_json(&mut tx, &state.config, doc.id).await?;
     tx.commit().await?;
     state.jobs.wake();

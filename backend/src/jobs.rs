@@ -1,9 +1,10 @@
 //! Durable background jobs stored in the `jobs` table.
 //!
 //! Jobs are enqueued inside the same transaction as the state change that needs
-//! them, so nothing is lost on a crash or restart. A single tokio worker claims
-//! due jobs with `FOR UPDATE SKIP LOCKED`, runs them and retries failures with
-//! exponential backoff until `max_attempts` is reached.
+//! them, so nothing is lost on a crash or restart. The worker claims due jobs with
+//! `FOR UPDATE SKIP LOCKED`, runs up to `JOB_CONCURRENCY` of them at once (so one
+//! slow SMTP server or a large PDF doesn't hold up every other email), and
+//! retries failures with exponential backoff until `max_attempts` is reached.
 
 use std::{sync::Arc, time::Duration};
 
@@ -11,7 +12,10 @@ use anyhow::Context;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use sqlx::{FromRow, PgConnection};
-use tokio::sync::{Notify, watch};
+use tokio::{
+    sync::{Notify, Semaphore, watch},
+    task::JoinSet,
+};
 
 use crate::{
     mail::messages,
@@ -93,6 +97,30 @@ impl JobQueue {
         Ok(())
     }
 
+    /// Inserts several jobs with one statement (no per-job round trip).
+    pub async fn enqueue_many(&self, conn: &mut PgConnection, jobs: &[Job]) -> anyhow::Result<()> {
+        if jobs.is_empty() {
+            return Ok(());
+        }
+        let kinds: Vec<&str> = jobs.iter().map(Job::kind).collect();
+        let payloads = jobs
+            .iter()
+            .map(serde_json::to_value)
+            .collect::<Result<Vec<_>, _>>()?;
+        let max_attempts: Vec<i32> = jobs.iter().map(Job::max_attempts).collect();
+        sqlx::query(
+            "INSERT INTO jobs (kind, payload, max_attempts)
+             SELECT * FROM UNNEST($1::text[], $2::jsonb[], $3::int4[])",
+        )
+        .bind(&kinds)
+        .bind(&payloads)
+        .bind(&max_attempts)
+        .execute(conn)
+        .await
+        .context("enqueue jobs")?;
+        Ok(())
+    }
+
     /// Call after committing the transaction that enqueued jobs.
     pub fn wake(&self) {
         self.notify.notify_one();
@@ -112,26 +140,81 @@ struct ClaimedJob {
 const STALE_LOCK_SECS: i64 = 15 * 60;
 
 pub async fn run_worker(state: AppState, mut shutdown: watch::Receiver<bool>) {
-    tracing::info!("job worker started");
+    let concurrency = state.config.job_concurrency;
+    tracing::info!(concurrency, "job worker started");
+    let slots = Arc::new(Semaphore::new(concurrency));
+    let mut running = JoinSet::new();
     loop {
         if *shutdown.borrow() {
             break;
         }
+        while running.try_join_next().is_some() {}
+
+        // Wait for a free slot before claiming, so a claimed job never sits idle.
+        let slot = tokio::select! {
+            slot = slots.clone().acquire_owned() => slot.expect("job semaphore is never closed"),
+            _ = shutdown.changed() => continue,
+        };
         match claim(&state).await {
             Ok(Some(job)) => {
-                run_one(&state, job).await;
+                let state = state.clone();
+                running.spawn(async move {
+                    run_one(&state, job).await;
+                    drop(slot);
+                });
                 continue;
             }
             Ok(None) => {}
             Err(err) => tracing::error!(error = ?err, "could not claim job"),
         }
+        drop(slot);
         tokio::select! {
             _ = state.jobs.notify.notified() => {},
             _ = tokio::time::sleep(Duration::from_secs(2)) => {},
             _ = shutdown.changed() => {},
         }
     }
+    tracing::info!(
+        in_flight = running.len(),
+        "job worker stopping, finishing running jobs"
+    );
+    while running.join_next().await.is_some() {}
     tracing::info!("job worker stopped");
+}
+
+/// Hourly housekeeping: drops expired sessions and old finished jobs so these
+/// tables don't grow forever.
+pub async fn run_maintenance(state: AppState, mut shutdown: watch::Receiver<bool>) {
+    let mut tick = tokio::time::interval(Duration::from_secs(3600));
+    loop {
+        tokio::select! {
+            _ = tick.tick() => {},
+            _ = shutdown.changed() => break,
+        }
+        state.limiter.sweep();
+        let result = async {
+            let sessions = sqlx::query("DELETE FROM sessions WHERE expires_at < now()")
+                .execute(&state.db)
+                .await?
+                .rows_affected();
+            let done = sqlx::query("DELETE FROM jobs WHERE done_at < now() - interval '14 days'")
+                .execute(&state.db)
+                .await?
+                .rows_affected();
+            let failed =
+                sqlx::query("DELETE FROM jobs WHERE failed_at < now() - interval '90 days'")
+                    .execute(&state.db)
+                    .await?
+                    .rows_affected();
+            anyhow::Ok((sessions, done + failed))
+        }
+        .await;
+        match result {
+            Ok((0, 0)) => {}
+            Ok((sessions, jobs)) => tracing::info!(sessions, jobs, "maintenance: old rows removed"),
+            Err(err) => tracing::warn!(error = ?err, "maintenance failed"),
+        }
+    }
 }
 
 async fn claim(state: &AppState) -> anyhow::Result<Option<ClaimedJob>> {

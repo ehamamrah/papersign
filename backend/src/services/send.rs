@@ -28,21 +28,25 @@ pub async fn notify_next_group(
         .filter(|r| !document.sequential_signing || Some(r.signing_order) == current_order)
         .collect();
 
-    for recipient in &group {
-        sqlx::query(
-            "UPDATE recipients SET status = 'sent', sent_at = now(), updated_at = now() WHERE id = $1",
-        )
-        .bind(recipient.id)
-        .execute(&mut *conn)
-        .await?;
-        jobs.enqueue(
-            conn,
-            &Job::SigningRequest {
-                recipient_id: recipient.id,
-                reminder: false,
-            },
-        )
-        .await?;
+    if group.is_empty() {
+        return Ok(0);
     }
+    // One UPDATE and one INSERT for the whole group instead of two queries per recipient.
+    let ids: Vec<i64> = group.iter().map(|r| r.id).collect();
+    sqlx::query(
+        "UPDATE recipients SET status = 'sent', sent_at = now(), updated_at = now()
+         WHERE id = ANY($1)",
+    )
+    .bind(&ids)
+    .execute(&mut *conn)
+    .await?;
+    let jobs_to_queue: Vec<Job> = ids
+        .iter()
+        .map(|&recipient_id| Job::SigningRequest {
+            recipient_id,
+            reminder: false,
+        })
+        .collect();
+    jobs.enqueue_many(conn, &jobs_to_queue).await?;
     Ok(group.len())
 }

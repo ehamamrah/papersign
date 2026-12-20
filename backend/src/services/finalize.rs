@@ -138,28 +138,20 @@ pub async fn run(state: &AppState, document_id: i64) -> anyhow::Result<()> {
         },
     )
     .await?;
-    state
-        .jobs
-        .enqueue(
-            &mut tx,
-            &Job::DocumentCompleted {
-                document_id: document.id,
-                recipient_id: None,
-            },
+    // The owner, then every signer.
+    let completion_emails: Vec<Job> = std::iter::once(None)
+        .chain(
+            recipients
+                .iter()
+                .filter(|r| r.is_signed())
+                .map(|r| Some(r.id)),
         )
-        .await?;
-    for r in recipients.iter().filter(|r| r.is_signed()) {
-        state
-            .jobs
-            .enqueue(
-                &mut tx,
-                &Job::DocumentCompleted {
-                    document_id: document.id,
-                    recipient_id: Some(r.id),
-                },
-            )
-            .await?;
-    }
+        .map(|recipient_id| Job::DocumentCompleted {
+            document_id: document.id,
+            recipient_id,
+        })
+        .collect();
+    state.jobs.enqueue_many(&mut tx, &completion_emails).await?;
     tx.commit().await?;
     state.jobs.wake();
     tracing::info!(
