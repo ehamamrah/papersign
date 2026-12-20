@@ -1,4 +1,4 @@
-FROM nginx:1.29-alpine
+FROM nginx:1.31-alpine
 ENV NGINX_RESOLVER=127.0.0.11 \
     BACKEND_UPSTREAM=http://backend:8000 \
     FRONTEND_UPSTREAM=http://frontend:3000
