@@ -17,6 +17,7 @@ mod input;
 mod jobs;
 mod mail;
 mod models;
+mod pdf;
 mod ratelimit;
 mod routes;
 mod services;

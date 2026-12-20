@@ -1,0 +1,512 @@
+use std::collections::HashMap;
+
+use axum::{
+    extract::{
+        Multipart, Path, Query, State,
+        multipart::MultipartRejection,
+    },
+    http::{HeaderValue, header},
+    response::{IntoResponse, Response},
+};
+use serde::Deserialize;
+use serde_json::json;
+
+use super::{created, data, no_content};
+use crate::{
+    auth::AuthUser,
+    client::ClientInfo,
+    crypto,
+    error::{AppError, AppResult},
+    input::{Errors, JsonObject, opt_bool, opt_string},
+    models::{
+        AUDIT_COLUMNS, AuditEvent, AuditEventJson, DOCUMENT_COLUMNS, DOCUMENT_STATUSES, Document,
+        DocumentSummaryJson, OwnerRef, RECIPIENT_COLUMNS, Recipient,
+    },
+    pdf,
+    services::{
+        audit::{self, Actor},
+        documents,
+    },
+    state::AppState,
+    storage::Storage,
+};
+
+pub const MAX_UPLOAD_BYTES: usize = 20 * 1024 * 1024;
+const PER_PAGE_DEFAULT: i64 = 20;
+const PER_PAGE_MAX: i64 = 100;
+
+#[derive(Deserialize)]
+pub struct ListQuery {
+    status: Option<String>,
+    q: Option<String>,
+    scope: Option<String>,
+    page: Option<String>,
+    per_page: Option<String>,
+}
+
+fn like_pattern(q: &str) -> String {
+    let escaped = q
+        .replace('\\', "\\\\")
+        .replace('%', "\\%")
+        .replace('_', "\\_");
+    format!("%{escaped}%")
+}
+
+pub async fn index(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Query(query): Query<ListQuery>,
+) -> AppResult<Response> {
+    let mut errors = Errors::new();
+    let scope = query
+        .scope
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("mine");
+    if scope != "mine" && scope != "all" {
+        errors.add("scope", "must be mine or all");
+    }
+    let status = query
+        .status
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    if status.is_some_and(|s| !DOCUMENT_STATUSES.contains(&s)) {
+        errors.add("status", "is not a valid status");
+    }
+    errors.into_result()?;
+
+    let page = query
+        .page
+        .as_deref()
+        .and_then(|p| p.trim().parse::<i64>().ok())
+        .unwrap_or(1)
+        .max(1);
+    let per_page = query
+        .per_page
+        .as_deref()
+        .and_then(|p| p.trim().parse::<i64>().ok())
+        .map(|p| p.clamp(1, PER_PAGE_MAX))
+        .unwrap_or(PER_PAGE_DEFAULT);
+    let q = query
+        .q
+        .as_deref()
+        .map(str::trim)
+        .filter(|q| !q.is_empty())
+        .map(like_pattern);
+
+    // Members only ever see their own documents, whatever scope they ask for.
+    let see_all = user.is_admin() && scope == "all";
+
+    let mut counts: HashMap<String, i64> =
+        DOCUMENT_STATUSES.iter().map(|s| (s.to_string(), 0)).collect();
+    let rows: Vec<(String, i64)> = sqlx::query_as(
+        "SELECT status, count(*) FROM documents WHERE ($1 OR owner_id = $2) GROUP BY status",
+    )
+    .bind(see_all)
+    .bind(user.id)
+    .fetch_all(&state.db)
+    .await?;
+    counts.extend(rows);
+
+    const FILTER: &str = "($1 OR d.owner_id = $2)
+        AND ($3::text IS NULL OR d.status = $3)
+        AND ($4::text IS NULL OR d.title ILIKE $4 OR EXISTS (
+            SELECT 1 FROM recipients r WHERE r.document_id = d.id
+              AND (r.name ILIKE $4 OR r.email ILIKE $4)))";
+
+    let total: i64 = sqlx::query_scalar(sql!("SELECT count(*) FROM documents d WHERE {FILTER}"))
+        .bind(see_all)
+        .bind(user.id)
+        .bind(status)
+        .bind(q.as_deref())
+        .fetch_one(&state.db)
+        .await?;
+
+    let cols = DOCUMENT_COLUMNS
+        .split(", ")
+        .map(|c| format!("d.{}", c.trim()))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let docs = sqlx::query_as::<_, Document>(sql!(
+        "SELECT {cols} FROM documents d WHERE {FILTER}
+         ORDER BY d.created_at DESC, d.id DESC LIMIT $5 OFFSET $6"
+    ))
+    .bind(see_all)
+    .bind(user.id)
+    .bind(status)
+    .bind(q.as_deref())
+    .bind(per_page)
+    .bind((page - 1).saturating_mul(per_page))
+    .fetch_all(&state.db)
+    .await?;
+
+    let ids: Vec<i64> = docs.iter().map(|d| d.id).collect();
+    let owner_ids: Vec<i64> = docs.iter().map(|d| d.owner_id).collect();
+    let owners: Vec<OwnerRef> =
+        sqlx::query_as("SELECT id, name, email FROM users WHERE id = ANY($1)")
+            .bind(&owner_ids)
+            .fetch_all(&state.db)
+            .await?;
+    let recipients = sqlx::query_as::<_, Recipient>(sql!(
+        "SELECT {RECIPIENT_COLUMNS} FROM recipients WHERE document_id = ANY($1)
+         ORDER BY signing_order, id"
+    ))
+    .bind(&ids)
+    .fetch_all(&state.db)
+    .await?;
+
+    let items: Vec<DocumentSummaryJson> = docs
+        .iter()
+        .map(|d| {
+            let owner = owners
+                .iter()
+                .find(|o| o.id == d.owner_id)
+                .cloned()
+                .unwrap_or(OwnerRef {
+                    id: d.owner_id,
+                    name: String::new(),
+                    email: String::new(),
+                });
+            let rs: Vec<Recipient> = recipients
+                .iter()
+                .filter(|r| r.document_id == d.id)
+                .cloned()
+                .collect();
+            DocumentSummaryJson::new(d, owner, &rs, &state.config)
+        })
+        .collect();
+
+    let counts_json: serde_json::Map<String, serde_json::Value> = DOCUMENT_STATUSES
+        .iter()
+        .map(|s| (s.to_string(), json!(counts.get(*s).copied().unwrap_or(0))))
+        .collect();
+    Ok(axum::Json(json!({
+        "data": items,
+        "meta": { "page": page, "per_page": per_page, "total": total, "counts": counts_json },
+    }))
+    .into_response())
+}
+
+/// Keeps only the base name, without control characters, ending in `.pdf`.
+fn sanitize_file_name(raw: Option<&str>) -> String {
+    let base = raw
+        .unwrap_or_default()
+        .rsplit(['/', '\\'])
+        .next()
+        .unwrap_or_default();
+    let cleaned: String = base
+        .chars()
+        .filter(|c| !c.is_control() && !matches!(c, '"' | '<' | '>' | '|' | '?' | '*' | ':'))
+        .take(200)
+        .collect();
+    let cleaned = cleaned.trim().trim_start_matches('.').to_string();
+    let name = if cleaned.is_empty() {
+        "document.pdf".to_string()
+    } else {
+        cleaned
+    };
+    if name.to_lowercase().ends_with(".pdf") {
+        name
+    } else {
+        format!("{name}.pdf")
+    }
+}
+
+fn file_too_large() -> AppError {
+    AppError::invalid("file", "must be at most 20 MB")
+}
+
+pub async fn create(
+    State(state): State<AppState>,
+    user: AuthUser,
+    client: ClientInfo,
+    multipart: Result<Multipart, MultipartRejection>,
+) -> AppResult<Response> {
+    let mut multipart =
+        multipart.map_err(|_| AppError::invalid("file", "must be uploaded as multipart/form-data"))?;
+
+    let mut file: Option<(Option<String>, Vec<u8>)> = None;
+    let mut title: Option<String> = None;
+    loop {
+        let field = match multipart.next_field().await {
+            Ok(Some(field)) => field,
+            Ok(None) => break,
+            Err(err) if err.status().as_u16() == 413 => return Err(file_too_large()),
+            Err(_) => return Err(AppError::invalid("file", "could not be read")),
+        };
+        match field.name() {
+            Some("file") => {
+                let name = field.file_name().map(str::to_string);
+                let bytes = field.bytes().await.map_err(|err| {
+                    if err.status().as_u16() == 413 {
+                        file_too_large()
+                    } else {
+                        AppError::invalid("file", "could not be read")
+                    }
+                })?;
+                file = Some((name, bytes.to_vec()));
+            }
+            Some("title") => {
+                title = Some(
+                    field
+                        .text()
+                        .await
+                        .map_err(|_| AppError::invalid("title", "could not be read"))?,
+                );
+            }
+            _ => {}
+        }
+    }
+
+    let Some((file_name, bytes)) = file else {
+        return Err(AppError::invalid("file", "is required"));
+    };
+    if bytes.is_empty() {
+        return Err(AppError::invalid("file", "must not be empty"));
+    }
+    if bytes.len() > MAX_UPLOAD_BYTES {
+        return Err(file_too_large());
+    }
+    let file_name = sanitize_file_name(file_name.as_deref());
+    let title = match title.map(|t| t.trim().to_string()).filter(|t| !t.is_empty()) {
+        Some(t) if t.chars().count() > 200 => {
+            return Err(AppError::invalid("title", "is too long (maximum is 200 characters)"));
+        }
+        Some(t) => t,
+        None => {
+            let stem = file_name
+                .rsplit_once('.')
+                .map(|(stem, _)| stem)
+                .unwrap_or(&file_name)
+                .trim();
+            if stem.is_empty() {
+                "Untitled document".to_string()
+            } else {
+                stem.chars().take(200).collect()
+            }
+        }
+    };
+
+    let (bytes, page_count) = tokio::task::spawn_blocking(move || {
+        let result = pdf::inspect(&bytes);
+        (bytes, result)
+    })
+    .await
+    .map_err(anyhow::Error::from)?;
+    let page_count = page_count.map_err(|m| AppError::invalid("file", m))?;
+    let sha256 = crypto::sha256_hex(&bytes);
+
+    let id: i64 = sqlx::query_scalar("SELECT nextval('documents_id_seq')")
+        .fetch_one(&state.db)
+        .await?;
+    let key = Storage::original_key(id);
+    state.storage.write(&key, &bytes).await?;
+
+    let result: AppResult<()> = async {
+        let mut tx = state.db.begin().await?;
+        sqlx::query(
+            "INSERT INTO documents (id, owner_id, title, page_count, file_name, file_size,
+                 original_path, original_sha256)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+        )
+        .bind(id)
+        .bind(user.id)
+        .bind(&title)
+        .bind(page_count as i32)
+        .bind(&file_name)
+        .bind(bytes.len() as i64)
+        .bind(&key)
+        .bind(&sha256)
+        .execute(&mut *tx)
+        .await?;
+        audit::log(
+            &mut tx,
+            audit::Event {
+                document_id: id,
+                action: "document_created",
+                actor: &Actor::user(&user),
+                recipient_id: None,
+                client: Some(&client),
+                metadata: json!({ "file_name": file_name, "page_count": page_count, "sha256": sha256 }),
+            },
+        )
+        .await?;
+        tx.commit().await?;
+        Ok(())
+    }
+    .await;
+    if let Err(err) = result {
+        state.storage.delete_document(id).await;
+        return Err(err);
+    }
+
+    let mut conn = state.db.acquire().await?;
+    Ok(created(documents::document_json(&mut conn, &state.config, id).await?))
+}
+
+pub async fn show(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(id): Path<i64>,
+) -> AppResult<Response> {
+    let doc = documents::find_visible(&state.db, &user, id).await?;
+    let mut conn = state.db.acquire().await?;
+    Ok(data(documents::document_json(&mut conn, &state.config, doc.id).await?))
+}
+
+pub async fn update(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(id): Path<i64>,
+    JsonObject(body): JsonObject,
+) -> AppResult<Response> {
+    let mut tx = state.db.begin().await?;
+    let doc = documents::lock_visible(&mut tx, &user, id).await?;
+    if doc.status != "draft" {
+        return Err(AppError::invalid_state("Only draft documents can be edited"));
+    }
+
+    let mut errors = Errors::new();
+    let title = match opt_string(&body, "title", "title", &mut errors) {
+        None => None,
+        Some(t) => {
+            let t = t.unwrap_or_default().trim().to_string();
+            if t.is_empty() {
+                errors.add("title", "can't be blank");
+            } else if t.chars().count() > 200 {
+                errors.add("title", "is too long (maximum is 200 characters)");
+            }
+            Some(t)
+        }
+    };
+    let message = opt_string(&body, "message", "message", &mut errors).map(|m| {
+        let m = m.map(|m| m.trim().to_string()).filter(|m| !m.is_empty());
+        if m.as_ref().is_some_and(|m| m.chars().count() > 2000) {
+            errors.add("message", "is too long (maximum is 2000 characters)");
+        }
+        m
+    });
+    let sequential = opt_bool(&body, "sequential_signing", "sequential_signing", &mut errors);
+    errors.into_result()?;
+
+    sqlx::query(
+        "UPDATE documents SET title = COALESCE($2, title),
+             message = CASE WHEN $3 THEN $4 ELSE message END,
+             sequential_signing = COALESCE($5, sequential_signing),
+             updated_at = now()
+         WHERE id = $1",
+    )
+    .bind(doc.id)
+    .bind(title)
+    .bind(message.is_some())
+    .bind(message.flatten())
+    .bind(sequential)
+    .execute(&mut *tx)
+    .await?;
+    let json = documents::document_json(&mut tx, &state.config, doc.id).await?;
+    tx.commit().await?;
+    Ok(data(json))
+}
+
+pub async fn destroy(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(id): Path<i64>,
+) -> AppResult<Response> {
+    let mut tx = state.db.begin().await?;
+    let doc = documents::lock_visible(&mut tx, &user, id).await?;
+    if !matches!(doc.status.as_str(), "draft" | "voided" | "declined") {
+        return Err(AppError::invalid_state(
+            "Only draft, declined or voided documents can be deleted",
+        ));
+    }
+    sqlx::query("DELETE FROM documents WHERE id = $1")
+        .bind(doc.id)
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    state.storage.delete_document(doc.id).await;
+    tracing::info!(document_id = doc.id, "document deleted");
+    Ok(no_content())
+}
+
+/// `inline; filename="..."; filename*=UTF-8''...`
+pub fn content_disposition(kind: &str, file_name: &str) -> HeaderValue {
+    let ascii: String = file_name
+        .chars()
+        .map(|c| if c.is_ascii_graphic() || c == ' ' { c } else { '_' })
+        .filter(|c| *c != '"' && *c != '\\')
+        .collect();
+    let mut encoded = String::new();
+    for b in file_name.bytes() {
+        if b.is_ascii_alphanumeric() || b"-._~".contains(&b) {
+            encoded.push(b as char);
+        } else {
+            encoded.push_str(&format!("%{b:02X}"));
+        }
+    }
+    HeaderValue::from_str(&format!(
+        "{kind}; filename=\"{ascii}\"; filename*=UTF-8''{encoded}"
+    ))
+    .unwrap_or_else(|_| HeaderValue::from_static("attachment"))
+}
+
+pub fn pdf_response(bytes: Vec<u8>, disposition: HeaderValue) -> Response {
+    (
+        [
+            (header::CONTENT_TYPE, HeaderValue::from_static("application/pdf")),
+            (header::CONTENT_DISPOSITION, disposition),
+            (header::CACHE_CONTROL, HeaderValue::from_static("private, no-store")),
+            (
+                header::X_CONTENT_TYPE_OPTIONS,
+                HeaderValue::from_static("nosniff"),
+            ),
+            (header::REFERRER_POLICY, HeaderValue::from_static("no-referrer")),
+        ],
+        bytes,
+    )
+        .into_response()
+}
+
+pub async fn file(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(id): Path<i64>,
+) -> AppResult<Response> {
+    let doc = documents::find_visible(&state.db, &user, id).await?;
+    let bytes = state.storage.read(&doc.original_path).await?;
+    Ok(pdf_response(bytes, content_disposition("inline", &doc.file_name)))
+}
+
+pub async fn signed_file(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(id): Path<i64>,
+) -> AppResult<Response> {
+    let doc = documents::find_visible(&state.db, &user, id).await?;
+    let Some(path) = doc.signed_path.as_deref().filter(|_| doc.has_signed_file()) else {
+        return Err(AppError::NotFound("The signed PDF is not available yet".into()));
+    };
+    let bytes = state.storage.read(path).await?;
+    Ok(pdf_response(
+        bytes,
+        content_disposition("attachment", &doc.signed_file_name()),
+    ))
+}
+
+pub async fn audit_events(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(id): Path<i64>,
+) -> AppResult<Response> {
+    let doc = documents::find_visible(&state.db, &user, id).await?;
+    let events = sqlx::query_as::<_, AuditEvent>(sql!(
+        "SELECT {AUDIT_COLUMNS} FROM audit_events WHERE document_id = $1 ORDER BY created_at, id"
+    ))
+    .bind(doc.id)
+    .fetch_all(&state.db)
+    .await?;
+    Ok(data(events.iter().map(AuditEventJson::from).collect::<Vec<_>>()))
+}

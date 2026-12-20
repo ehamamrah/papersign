@@ -24,12 +24,12 @@ step and push after each phase (see AGENT.md "Git").
 - [x] Welcome email
 
 ## 4. Documents
-- [ ] Storage module (atomic writes, paths per document)
-- [ ] `POST /api/documents` multipart (PDF validation, page_count, sha256, default title from file name)
-- [ ] `GET /api/documents` (status, q on title + recipient name/email, scope, pagination, `meta.counts`)
-- [ ] `GET/PATCH/DELETE /api/documents/:id` (state rules: 409 `invalid_state`)
-- [ ] `GET /api/documents/:id/file`, `/signed_file` (content-type, disposition, 404 until ready)
-- [ ] Serializers exactly matching `DocumentSummary`, `Document`, `Recipient` (incl. `signing_url` rules), `Field`, `User`
+- [x] Storage module (atomic writes, paths per document)
+- [x] `POST /api/documents` multipart (PDF validation, page_count, sha256, default title from file name)
+- [x] `GET /api/documents` (status, q on title + recipient name/email, scope, pagination, `meta.counts`)
+- [x] `GET/PATCH/DELETE /api/documents/:id` (state rules: 409 `invalid_state`)
+- [x] `GET /api/documents/:id/file`, `/signed_file` (content-type, disposition, 404 until ready)
+- [x] Serializers exactly matching `DocumentSummary`, `Document`, `Recipient` (incl. `signing_url` rules), `Field`, `User`
 
 ## 5. Recipients & fields
 - [ ] Recipients `POST/PATCH/DELETE` (draft only, deleting removes their fields)

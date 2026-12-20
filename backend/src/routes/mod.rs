@@ -1,5 +1,6 @@
 use axum::{
     Json, Router,
+    extract::DefaultBodyLimit,
     http::StatusCode,
     response::{IntoResponse, Response},
     routing::{get, post},
@@ -10,6 +11,7 @@ use serde_json::json;
 use crate::state::AppState;
 
 mod auth;
+mod documents;
 mod setup;
 mod users;
 
@@ -22,6 +24,21 @@ pub fn api() -> Router<AppState> {
         .route("/profile", axum::routing::patch(auth::update_profile))
         .route("/users", get(users::index).post(users::create))
         .route("/users/{id}", axum::routing::patch(users::update).delete(users::destroy))
+        .route(
+            "/documents",
+            get(documents::index)
+                .post(documents::create)
+                .layer(DefaultBodyLimit::max(documents::MAX_UPLOAD_BYTES + 1024 * 1024)),
+        )
+        .route(
+            "/documents/{id}",
+            get(documents::show)
+                .patch(documents::update)
+                .delete(documents::destroy),
+        )
+        .route("/documents/{id}/file", get(documents::file))
+        .route("/documents/{id}/signed_file", get(documents::signed_file))
+        .route("/documents/{id}/audit_events", get(documents::audit_events))
 }
 
 /// `{ "data": ... }` with 200.
