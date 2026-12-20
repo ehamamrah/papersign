@@ -58,9 +58,15 @@ step and push after each phase (see AGENT.md "Git").
 - [x] Every action in the contract enum is written somewhere
 
 ## 10. Ship
-- [ ] `Dockerfile` (multi-stage, dependency caching, `debian:bookworm-slim` or distroless runtime, non-root, `EXPOSE 8000`, ca-certificates, fonts bundled)
-- [ ] `.dockerignore`
-- [ ] `README.md`
-- [ ] `cargo clippy -- -D warnings` and `cargo fmt --check` clean
-- [ ] End-to-end curl run (dev and in the Docker image): setup → upload multi-page PDF (incl. rotated + offset CropBox pages) → 2 recipients (sequential) → fields of all 7 types → send → both sign → signed PDF; render pages to PNG and look at them
-- [ ] Remove dev containers/servers; re-read `../contracts/CHANGE_REQUESTS.md`
+- [x] `Dockerfile` (multi-stage, dependency caching, `debian:bookworm-slim` or distroless runtime, non-root, `EXPOSE 8000`, ca-certificates, fonts bundled)
+- [x] `.dockerignore`
+- [x] `README.md`
+- [x] `cargo clippy -- -D warnings` and `cargo fmt --check` clean
+- [x] End-to-end curl run (dev and in the Docker image): setup → upload multi-page PDF (incl. rotated + offset CropBox pages) → 2 recipients (sequential) → fields of all 7 types → send → both sign → signed PDF; render pages to PNG and look at them
+- [x] Remove dev containers/servers; re-read `../contracts/CHANGE_REQUESTS.md`
+
+## Discovered
+- [x] PDF Info /Title as UTF-16BE for non-ASCII titles
+- [x] Email HTML escaping keeps URLs readable; `nl2br` filter for the sender's message
+- [x] Docker build: invalidate the dummy-main fingerprint so the real binary is built
+- [x] `healthcheck` subcommand for the runtime image

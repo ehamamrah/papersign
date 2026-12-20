@@ -70,3 +70,21 @@ Lookup: `sha256(presented)` → recipients by digest.
 9. Audit events endpoint; review every audit action from the contract enum.
 10. Dockerfile (multi-stage, cargo-chef or dependency caching, slim non-root runtime), README,
     end-to-end curl verification with a real multi-page PDF incl. rotated pages; look at the result.
+
+## Deviations
+- **PDF writing**: stamping and the certificate are written straight into `lopdf` content streams
+  through a small writer (`pdf/writer.rs`); `printpdf` isn't used. Fonts are DejaVu Sans,
+  subset with `subsetter` and embedded as Type0/CIDFontType2 with a ToUnicode CMap.
+- **Certificate**: it records the SHA-256 of the original file. The earlier implementation also
+  recorded a "signed pages" digest. That digest is dropped because nobody can reproduce it; the
+  digest of the final file is stored and emailed instead.
+- **`email_sent`**: written by the job once SMTP accepts the signing request, not when the job is
+  queued. Its actor is PaperSign (system), with the recipient in `metadata`. Reminders write
+  `reminder_sent` when the request is made.
+- **Schema**: `fields.document_id` and `documents.voided_at/void_reason` are stored but not
+  mapped into Rust structs because nothing reads them back. Emails are unique per document
+  through a `lower(email)` index, and users through `lower(email)`.
+- **Healthcheck**: the runtime image has no curl, so the binary has a `healthcheck` subcommand
+  that the Docker `HEALTHCHECK` runs.
+- **Owner completion email**: its button links to `APP_URL`,
+  because frontend routes other than `/sign/:token` are not part of the contract.
