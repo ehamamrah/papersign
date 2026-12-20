@@ -19,9 +19,9 @@ step and push after each phase (see AGENT.md "Git").
 - [x] Optional dev-only mock API
 
 ## 3. Dashboard & upload
-- [ ] Dashboard: status tabs with `meta.counts`, debounced search, admin scope toggle, pagination, empty state
-- [ ] Document row: title, recipients + statuses, status badge, relative time, quick actions
-- [ ] Upload: drag & drop + picker, PDF-only, 20 MB check, progress, redirect to editor
+- [x] Dashboard: status tabs with `meta.counts`, debounced search, admin scope toggle, pagination, empty state
+- [x] Document row: title, recipients + statuses, status badge, relative time, quick actions
+- [x] Upload: drag & drop + picker, PDF-only, 20 MB check, progress, redirect to editor
 
 ## 4. PDF
 - [ ] `lib/pdf.ts` (client-only dynamic import, worker)
