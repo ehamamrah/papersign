@@ -37,6 +37,9 @@ use crate::{
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    if std::env::args().nth(1).as_deref() == Some("healthcheck") {
+        return healthcheck();
+    }
     let config = Config::from_env()?;
     init_tracing(config.json_logs);
     tracing::info!(?config, "starting PaperSign backend");
@@ -120,4 +123,24 @@ async fn shutdown_signal() {
         _ = terminate => {},
     }
     tracing::info!("shutdown signal received");
+}
+
+/// `papersign-backend healthcheck`: exits 0 when `GET /health` on the local
+/// port answers 200 (used by the Docker HEALTHCHECK; the image has no curl).
+fn healthcheck() -> anyhow::Result<()> {
+    use std::io::{Read, Write};
+    let port = std::env::var("BIND_ADDR")
+        .ok()
+        .and_then(|a| a.rsplit(':').next().map(str::to_string))
+        .unwrap_or_else(|| "8000".into());
+    let mut stream = std::net::TcpStream::connect(format!("127.0.0.1:{port}"))?;
+    stream.set_read_timeout(Some(Duration::from_secs(5)))?;
+    stream.write_all(b"GET /health HTTP/1.0\r\nHost: localhost\r\n\r\n")?;
+    let mut response = String::new();
+    stream.read_to_string(&mut response)?;
+    if response.starts_with("HTTP/1.1 200") || response.starts_with("HTTP/1.0 200") {
+        Ok(())
+    } else {
+        anyhow::bail!("unhealthy: {}", response.lines().next().unwrap_or_default())
+    }
 }
