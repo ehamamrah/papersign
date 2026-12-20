@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: PaperSign API
-  version: 1.1.2
+  version: 1.2.0
   description: |
     Contract between the PaperSign backend (Rust/Axum) and frontend (Next.js).
     This file is the single source of truth. See contracts/README.md for
@@ -172,7 +172,9 @@ paths:
       - $ref: "#/components/parameters/Id"
     patch:
       tags: [users]
-      summary: Update a team member (admin only). An admin cannot demote or delete themselves.
+      summary: |
+        Update a team member (admin only). An admin cannot demote or delete themselves,
+        and the last remaining administrator can't be demoted (403).
       requestBody:
         required: true
         content:
@@ -468,7 +470,9 @@ paths:
       - $ref: "#/components/parameters/RecipientId"
     post:
       tags: [recipients]
-      summary: Re-send the signing email. Document must be sent and recipient status sent|viewed.
+      summary: |
+        Re-send the signing email. Document must be sent and recipient status sent|viewed.
+        At most 3 reminders per recipient per hour (429 rate_limited after that).
       responses:
         "200":
           description: Reminder queued
@@ -480,6 +484,7 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/Recipient" }
         "409": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
 
   # --------------------------------------------------------------- fields
   /documents/{id}/fields:
@@ -491,8 +496,8 @@ paths:
         Replace ALL fields of a draft in one call (the editor's "Save").
         Fields without id are created; fields with id are updated; existing
         fields omitted from the list are deleted. Returns the full new list.
-        409 if not draft. 422 if a recipient_id does not belong to the document
-        or geometry is out of range.
+        409 if not draft. 422 if a recipient_id does not belong to the document,
+        geometry is out of range, or more than 500 fields are sent.
       requestBody:
         required: true
         content:
@@ -503,6 +508,7 @@ paths:
               properties:
                 fields:
                   type: array
+                  maxItems: 500
                   items: { $ref: "#/components/schemas/FieldInput" }
       responses:
         "200":
