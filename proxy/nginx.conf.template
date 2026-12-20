@@ -13,9 +13,18 @@ server {
   client_max_body_size 25m;
   server_tokens off;
 
-  add_header X-Content-Type-Options nosniff always;
-  add_header Referrer-Policy strict-origin-when-cross-origin always;
-  add_header X-Frame-Options SAMEORIGIN always;
+  # Security headers come from the apps themselves (the backend's deny-all CSP, Next.js's CSP and
+  # its no-referrer policy on /sign/*). Adding them here too would append a second value: browsers
+  # then honour the last Referrer-Policy (leaking signing tokens) and ignore a doubled X-Frame-Options.
+  proxy_hide_header X-Powered-By;
+
+  # Compress text responses (JSON, JS, CSS, HTML). PDFs are already compressed.
+  gzip on;
+  gzip_comp_level 5;
+  gzip_min_length 1024;
+  gzip_proxied any;
+  gzip_vary on;
+  gzip_types application/json application/javascript text/css text/plain image/svg+xml;
 
   proxy_http_version 1.1;
   proxy_set_header Host              $host;
@@ -28,6 +37,8 @@ server {
     proxy_pass $backend;
     proxy_read_timeout 120s;
     proxy_request_buffering off;
+    # Stream PDF downloads straight through instead of spooling them to disk.
+    proxy_buffering off;
   }
 
   location / {
