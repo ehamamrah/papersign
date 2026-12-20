@@ -4,19 +4,19 @@ Check items off as you go. Add new tasks under the right phase. Commit after eac
 step and push after each phase (see AGENT.md "Git").
 
 ## 1. Scaffold
-- [ ] `create-next-app` (TS, App Router, `src/`, Tailwind, ESLint) in a temp dir, move into this folder; keep AGENT.md/PLAN.md/TASKS.md
-- [ ] `output: "standalone"`, dev rewrite `/api/:path*` → `BACKEND_URL` (default `http://localhost:8000`)
-- [ ] Theme tokens (brand color, radii, shadows) in Tailwind v4 `@theme`; Inter + handwriting font via `next/font`
-- [ ] Deps: @tanstack/react-query, pdfjs-dist, signature_pad, lucide-react (+ optional Radix dialog/dropdown)
-- [ ] UI kit: Button, Input, Select, Switch, Dialog, Sheet, Badge, Card, Skeleton, EmptyState, Toaster, ConfirmDialog, Spinner, DropdownMenu
-- [ ] AppShell (desktop sidebar / mobile top bar + drawer), UserMenu
+- [x] `create-next-app` (TS, App Router, `src/`, Tailwind, ESLint) in a temp dir, move into this folder; keep AGENT.md/PLAN.md/TASKS.md
+- [x] `output: "standalone"`, dev rewrite `/api/:path*` → `BACKEND_URL` (default `http://localhost:8000`)
+- [x] Theme tokens (brand color, radii, shadows) in Tailwind v4 `@theme`; Inter + handwriting font via `next/font`
+- [x] Deps: @tanstack/react-query, pdfjs-dist, signature_pad, lucide-react (+ optional Radix dialog/dropdown)
+- [x] UI kit: Button, Input, Select, Switch, Dialog, Sheet, Badge, Card, Skeleton, EmptyState, Toaster, ConfirmDialog, Spinner, DropdownMenu
+- [x] AppShell (desktop sidebar / mobile top bar + drawer), UserMenu
 
 ## 2. API & auth
-- [ ] `lib/api/types.ts` mirroring every contract schema (v1.1.2)
-- [ ] `lib/api/client.ts` (envelope unwrap, ApiError, bearer, 401 handling, arrayBuffer/blob helpers, multipart upload with progress via XHR)
-- [ ] AuthProvider + guards (setup redirect, auth required, admin only)
-- [ ] Setup, Login, Profile pages
-- [ ] Optional dev-only mock API
+- [x] `lib/api/types.ts` mirroring every contract schema (v1.1.2)
+- [x] `lib/api/client.ts` (envelope unwrap, ApiError, bearer, 401 handling, arrayBuffer/blob helpers, multipart upload with progress via XHR)
+- [x] AuthProvider + guards (setup redirect, auth required, admin only)
+- [x] Setup, Login, Profile pages
+- [x] Optional dev-only mock API
 
 ## 3. Dashboard & upload
 - [ ] Dashboard: status tabs with `meta.counts`, debounced search, admin scope toggle, pagination, empty state
