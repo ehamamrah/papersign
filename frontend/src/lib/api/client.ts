@@ -3,10 +3,8 @@ import type { ErrorBody, ErrorDetails } from "./types";
 export const API_BASE = "/api";
 const TOKEN_KEY = "papersign.token";
 
-// Dev-only mock backend. Both conditions are inlined at build time, so in production builds this
-// is `false` and the dynamic import of the mock below is dead code that never ships.
-export const MOCK_API = process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_MOCK_API === "true";
-const loadMock = () => import("./mock");
+// Dev-only mock backend (NEXT_PUBLIC_MOCK_API=true with `next dev`). The guard is written inline at each
+// call site so the bundler sees a literal `false` in production builds and drops the mock entirely.
 
 export class ApiError extends Error {
   readonly status: number;
@@ -138,9 +136,9 @@ async function parseJson(res: Response): Promise<unknown> {
 }
 
 async function requestRaw<E>(path: string, opts: RequestOptions): Promise<E> {
-  if (MOCK_API) {
+  if (process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_MOCK_API === "true") {
     opts.onUploadProgress?.(1);
-    return (await (await loadMock()).handleJson(path, opts)) as E;
+    return (await (await import("./mock")).handleJson(path, opts)) as E;
   }
   const isForm = typeof FormData !== "undefined" && opts.body instanceof FormData;
   if (isForm && opts.onUploadProgress) return xhrUpload<E>(path, opts);
@@ -206,7 +204,9 @@ export async function requestList<T, M>(path: string, opts: RequestOptions = {})
 
 /** Binary GET (PDFs) with the bearer header unless auth=false. */
 export async function requestBinary(path: string, opts: RequestOptions = {}): Promise<ArrayBuffer> {
-  if (MOCK_API) return (await loadMock()).handleBinary(path);
+  if (process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_MOCK_API === "true") {
+    return (await import("./mock")).handleBinary(path);
+  }
   let res: Response;
   try {
     res = await fetch(buildUrl(path, opts.query), {
