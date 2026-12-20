@@ -1,5 +1,13 @@
 # Contract Changelog
 
+## 1.2.0 (2026-12-20)
+- Hardening from the performance/security review. No shape changes; new limits:
+  - `PUT /documents/{id}/fields`: at most 500 fields (422 on `fields`).
+  - `POST /documents/{id}/recipients/{recipient_id}/remind`: 3 per recipient per hour (429 `rate_limited`).
+  - `POST /documents`: 60 uploads per user per hour (429 `rate_limited`).
+  - `PATCH /users/{id}`: demoting the last administrator is refused (403).
+  - Every API response defaults to `Cache-Control: no-store`.
+
 ## 1.1.2 (2026-12-20)
 - Stack change: backend is now Rust (Axum), frontend Next.js. Deployment adds an nginx `proxy`
   container routing `/api` → backend:8000 and `/` → frontend:3000. No API shape changes.
