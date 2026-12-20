@@ -120,8 +120,10 @@ export function UploadView() {
               <CloudUpload className="size-6 text-brand-600" />
             </div>
             <p className="text-[15px] font-medium text-slate-900">
-              <span className="hidden sm:inline">Drop your PDF here, or </span>
-              <span className="text-brand-600">browse files</span>
+              <span className="sm:hidden">Choose a PDF</span>
+              <span className="hidden sm:inline">
+                Drop your PDF here, or <span className="text-brand-600">browse files</span>
+              </span>
             </p>
             <p className="mt-1 text-sm text-slate-500">PDF only · up to 20 MB</p>
           </div>
