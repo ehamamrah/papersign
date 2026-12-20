@@ -47,6 +47,19 @@ production builds.
 | `npm run lint` | ESLint only |
 | `npm run typecheck` | `tsc --noEmit` |
 
+## Security and data integrity
+
+- **Security headers** (`next.config.ts`): a Content-Security-Policy in production builds
+  (same-origin scripts, connections and workers; no framing; no plugins), `X-Frame-Options: DENY`,
+  `Permissions-Policy` (no camera, microphone or geolocation) and `nosniff`. `/sign/*` is served
+  with `Referrer-Policy: no-referrer` so the signing token in the URL is never sent to another site.
+- **Session token** is a bearer token in `localStorage`. The CSP is what keeps an XSS bug from
+  reading it. See "Known limitations" in the root README.
+- **Field saves are serialized.** Only one `PUT /fields` runs at a time. If you edit a field while
+  a save is in flight, your edit is kept and the editor stays "unsaved". Before this change the
+  server's response overwrote it silently.
+- **Redirects** after login only accept same-origin relative paths (`safeNext`).
+
 ## Docker
 
 ```bash
