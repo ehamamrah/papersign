@@ -75,3 +75,35 @@ with a random per-recipient `token_salt` column. Look up by digest of the presen
 8. Finalization: PDF stamping, certificate, completed emails.
 9. Audit events endpoint, void, remind, decline.
 10. Dockerfile, entrypoint, README. Verify end-to-end with curl against a real PDF.
+
+## Implementation notes and deviations
+
+- **Gems on Ruby 4.0**: rails 8.1, pg, puma, bcrypt, solid_queue, combine_pdf 1.0.31, prawn 2.5,
+  prawn-table and rack-cors all work on Ruby 4.0.5 unchanged; no substitutes were needed.
+  `image_processing`, `solid_cache` and `jbuilder` are not used (plain serializer module instead).
+- **Single database**: the Solid Queue schema is a regular migration in the primary DB
+  (`db/migrate/*_create_solid_queue_tables.rb`), so `db:prepare` sets everything up. Cache and
+  rate-limit store: `:memory_store` (single node).
+- **Signing token**: `HMAC-SHA256(key_generator("papersign/recipient-signing-token"), token_salt)`;
+  it doesn't depend on the record id, so the digest is set before insert. Rotating
+  `SECRET_KEY_BASE` invalidates outstanding links.
+- **Signature images**: stored as the normalized PNG data URL in `fields.value` (the contract
+  returns that value anyway) instead of a separate `has_one_attached :image`. Max 2 MB decoded;
+  validated with Prawn's PNG parser at submit time, so stamping can't fail on them later.
+- **Audit events** also snapshot `actor_name` / `actor_email`, so the trail survives user deletion.
+  `email_sent` events for the next sequential group have no actor (system).
+- **Admins** can open/act on any document by id; `scope=all` only matters for the list.
+- **Rotation**: coordinates are relative to the page as displayed (`/Rotate` applied, CropBox
+  clipped to MediaBox), drawn through one `cm` transform per page. Raised as CR-001 for the frontend
+  to confirm.
+- **Hashes**: the certificate shows SHA-256 of the original upload and of the stamped pages (the
+  final file can't contain its own hash); `signed_file_sha256` is the hash of the complete file and
+  is included in the completion email.
+- **Required checkboxes**: per the contract ("non-empty value"), `"false"` satisfies a required
+  checkbox; the frontend decides whether to force it checked.
+- **Recipients**: email unique per document; `signing_order` 1..100.
+- **HTTPS**: `force_ssl` is opt-in via `FORCE_SSL=true`, since the app normally sits behind the
+  frontend's nginx over plain HTTP.
+- **Fonts**: DejaVu Sans is vendored in `vendor/fonts` (permissive Bitstream Vera license) for
+  Unicode names in stamps and on the certificate. Checkbox ticks are vector strokes.
+- **macOS dev**: `OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES` is needed when running Solid Queue in Puma.
