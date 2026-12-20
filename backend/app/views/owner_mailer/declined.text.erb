@@ -1,0 +1,10 @@
+Hi <%= @owner.name %>,
+
+<%= @recipient.name %> (<%= @recipient.email %>) declined to sign "<%= @document.title %>".
+<% if @recipient.decline_reason.present? %>
+Reason: <%= @recipient.decline_reason %>
+<% end %>
+
+The document has been marked as declined and the remaining signing links no longer work.
+
+Open PaperSign: <%= app_url %>
