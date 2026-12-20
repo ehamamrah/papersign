@@ -24,7 +24,7 @@ the final signed PDF, with an appended audit certificate and a SHA-256 fingerpri
 git clone https://github.com/ehamamrah/papersign.git
 cd papersign
 cp .env.example .env
-# set POSTGRES_PASSWORD and SECRET_KEY_BASE (openssl rand -hex 64), APP_URL, SMTP_*
+# set POSTGRES_PASSWORD and SECRET_KEY (openssl rand -hex 64), APP_URL, SMTP_*
 docker compose up -d --build
 # optional local mail catcher at http://localhost:8025
 docker compose --profile mail up -d
@@ -39,16 +39,17 @@ a real SMTP provider. Back up the `db_data` and `storage` volumes.
 ## Architecture
 
 ```
-browser ──▶ frontend (nginx: Vue SPA, proxies /api) ──▶ backend (Rails 8 API + Solid Queue)
-                                                             ├─▶ PostgreSQL
-                                                             └─▶ storage volume (PDFs, signatures)
+browser ──▶ proxy (nginx) ──┬── /api/* ──▶ backend  (Rust · Axum · SQLx) ──┬─▶ PostgreSQL
+                            │                                              └─▶ storage volume (PDFs)
+                            └── /*     ──▶ frontend (Next.js · Tailwind CSS)
 ```
 
 | Path | What |
 |------|------|
 | [`contracts/`](contracts/) | OpenAPI contract between backend and frontend, plus the change-request protocol |
-| [`backend/`](backend/) | Ruby on Rails 8 API: auth, documents, signing, emails, PDF stamping |
-| [`frontend/`](frontend/) | Vue 3 + Vite + Tailwind CSS SPA: dashboard, editor, signing |
+| [`backend/`](backend/) | Rust (Axum, SQLx, Tokio) API: auth, documents, signing, emails, background jobs, PDF stamping |
+| [`frontend/`](frontend/) | Next.js + React + Tailwind CSS: dashboard, drag-and-drop editor, mobile signing |
+| [`proxy/`](proxy/) | nginx edge proxy routing `/api` to the backend and everything else to the frontend |
 
 ## How this repo is developed
 
@@ -61,7 +62,8 @@ in [`contracts/CHANGELOG.md`](contracts/CHANGELOG.md).
 ## Local development
 
 See [`backend/README.md`](backend/README.md) and [`frontend/README.md`](frontend/README.md).
-In short: run Postgres, `bin/rails server` on :3000, and `npm run dev` on :5173 (Vite proxies `/api`).
+In short: run Postgres, `cargo run` in `backend/` (port 8000), and `npm run dev` in `frontend/`
+(port 3000; Next.js rewrites `/api` to the backend).
 
 ## Legal note
 
