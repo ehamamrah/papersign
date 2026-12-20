@@ -1,0 +1,31 @@
+source "https://rubygems.org"
+
+gem "rails", "~> 8.1.3"
+gem "pg", "~> 1.1"
+gem "puma", ">= 5.0"
+
+# Auth
+gem "bcrypt", "~> 3.1.7"
+
+# Background jobs, run inside Puma (SOLID_QUEUE_IN_PUMA=true)
+gem "solid_queue"
+
+# PDF reading/merging (MIT) and drawing (Ruby/GPL dual license, non-AGPL)
+gem "combine_pdf"
+gem "prawn"
+gem "prawn-table"
+
+# Windows does not include zoneinfo files, so bundle the tzinfo-data gem
+gem "tzinfo-data", platforms: %i[ windows jruby ]
+
+# Reduces boot times through caching; required in config/boot.rb
+gem "bootsnap", require: false
+
+group :development do
+  # Cross-origin requests from the Vite dev server (development only)
+  gem "rack-cors"
+end
+
+group :development, :test do
+  gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"
+end

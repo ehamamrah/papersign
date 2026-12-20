@@ -1,0 +1,26 @@
+# All environments honour DATABASE_URL when it is set (it is merged over these values).
+# Solid Queue tables live in the primary database, so `db:prepare` sets everything up.
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 }.to_i + 5 %>
+
+development:
+  <<: *default
+  database: papersign_development
+  host: <%= ENV.fetch("DB_HOST", "localhost") %>
+  port: <%= ENV.fetch("DB_PORT", 5433) %>
+  username: <%= ENV.fetch("DB_USER", "postgres") %>
+  password: <%= ENV.fetch("DB_PASSWORD", "postgres") %>
+
+test:
+  <<: *default
+  database: papersign_test
+  host: <%= ENV.fetch("DB_HOST", "localhost") %>
+  port: <%= ENV.fetch("DB_PORT", 5433) %>
+  username: <%= ENV.fetch("DB_USER", "postgres") %>
+  password: <%= ENV.fetch("DB_PASSWORD", "postgres") %>
+
+production:
+  <<: *default
+  url: <%= ENV["DATABASE_URL"] %>
