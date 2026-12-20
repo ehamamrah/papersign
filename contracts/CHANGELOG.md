@@ -1,5 +1,9 @@
 # Contract Changelog
 
+## 1.1.2 (2026-12-20)
+- Stack change: backend is now Rust (Axum), frontend Next.js. Deployment adds an nginx `proxy`
+  container routing `/api` → backend:8000 and `/` → frontend:3000. No API shape changes.
+
 ## 1.1.1 (2026-12-20)
 - CR-001 (backend, approved by the orchestrator): field geometry on pages with `/Rotate` is relative
   to the page as displayed (pdf.js `page.getViewport({ scale })`, no rotation override).

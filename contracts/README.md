@@ -1,6 +1,6 @@
 # PaperSign Contracts
 
-The backend (`/backend`, Rails) and the frontend (`/frontend`, Vue) are built by
+The backend (`/backend`, Rust/Axum) and the frontend (`/frontend`, Next.js) are built by
 separate agents. They never read or edit each other's code. **Everything they
 agree on lives in this folder.**
 
@@ -14,9 +14,11 @@ agree on lives in this folder.**
 ## Conventions
 
 ### Transport
-- Base path `/api`. In production nginx (frontend container) serves the SPA and
-  proxies `/api/*` to the Rails container, so browser calls are **same-origin**.
-- In development Vite proxies `/api` → `http://localhost:3000`.
+- Base path `/api`. In production the `proxy` container (nginx) routes `/api/*` to the
+  backend (`backend:8000`) and everything else to Next.js (`frontend:3000`), so browser
+  calls are **same-origin** and the frontend uses relative `/api/...` URLs.
+- In development Next.js rewrites `/api/:path*` → `http://localhost:8000/api/:path*`.
+- Uploads up to 20 MB must pass through every hop (proxy `client_max_body_size 25m`).
 - JSON keys are `snake_case`. Timestamps are ISO-8601 UTC strings
   (`2026-12-20T10:00:00Z`). IDs are integers.
 
