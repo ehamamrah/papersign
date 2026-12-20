@@ -1,11 +1,23 @@
+/// SQL text assembled from compile-time constants only (column lists);
+/// values are always passed as bind parameters.
+macro_rules! sql {
+    ($($t:tt)*) => {
+        sqlx::AssertSqlSafe(format!($($t)*))
+    };
+}
+
 mod app;
+mod auth;
 mod client;
 mod config;
+mod crypto;
 mod db;
 mod error;
 mod input;
 mod jobs;
+mod models;
 mod ratelimit;
+mod routes;
 mod state;
 mod storage;
 mod timefmt;

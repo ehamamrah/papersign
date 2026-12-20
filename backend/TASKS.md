@@ -12,10 +12,10 @@ step and push after each phase (see AGENT.md "Git").
 - [x] Local Postgres for dev: `docker run -d --name papersign-dev-db -e POSTGRES_PASSWORD=postgres -p 5433:5432 postgres:17-alpine`
 
 ## 2. Auth
-- [ ] Session tokens (generate, digest, expiry), `AuthUser` extractor, `AdminUser` extractor
-- [ ] `GET/POST /api/setup`
-- [ ] `POST /api/auth/login` (rate-limited), `DELETE /api/auth/logout`, `GET /api/auth/me`
-- [ ] `PATCH /api/profile` (current_password rule)
+- [x] Session tokens (generate, digest, expiry), `AuthUser` extractor, `AdminUser` extractor
+- [x] `GET/POST /api/setup`
+- [x] `POST /api/auth/login` (rate-limited), `DELETE /api/auth/logout`, `GET /api/auth/me`
+- [x] `PATCH /api/profile` (current_password rule)
 
 ## 3. Users, mail, jobs
 - [ ] `jobs` worker (claim with `SKIP LOCKED`, retry with backoff, max attempts), graceful shutdown

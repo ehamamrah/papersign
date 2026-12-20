@@ -21,7 +21,7 @@ use crate::{error::AppError, state::AppState};
 const REQUEST_ID: HeaderName = HeaderName::from_static("x-request-id");
 
 pub fn router(state: AppState) -> Router {
-    let api = Router::new().fallback(api_not_found);
+    let api = crate::routes::api().fallback(api_not_found);
 
     let cors = cors_layer(&state.config.cors_origins);
 
