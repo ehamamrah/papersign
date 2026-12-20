@@ -33,6 +33,10 @@ pub struct Config {
     pub smtp: Option<SmtpConfig>,
     pub json_logs: bool,
     pub cors_origins: Vec<String>,
+    /// Size of the PostgreSQL connection pool.
+    pub db_max_connections: u32,
+    /// How many background jobs (emails, PDF generation) run at the same time.
+    pub job_concurrency: usize,
 }
 
 impl std::fmt::Debug for Config {
@@ -43,6 +47,8 @@ impl std::fmt::Debug for Config {
             .field("storage_dir", &self.storage_dir)
             .field("mail_from", &self.mail_from)
             .field("smtp_host", &self.smtp.as_ref().map(|s| &s.host))
+            .field("db_max_connections", &self.db_max_connections)
+            .field("job_concurrency", &self.job_concurrency)
             .finish_non_exhaustive()
     }
 }
@@ -122,6 +128,26 @@ impl Config {
             None => vec![],
         };
 
+        let db_max_connections = match var("DATABASE_MAX_CONNECTIONS") {
+            Some(n) => n
+                .parse::<u32>()
+                .ok()
+                .filter(|n| (2..=500).contains(n))
+                .context("DATABASE_MAX_CONNECTIONS must be a number between 2 and 500")?,
+            None => 20,
+        };
+        let job_concurrency = match var("JOB_CONCURRENCY") {
+            Some(n) => n
+                .parse::<usize>()
+                .ok()
+                .filter(|n| (1..=64).contains(n))
+                .context("JOB_CONCURRENCY must be a number between 1 and 64")?,
+            None => 4,
+        };
+        if job_concurrency as u32 >= db_max_connections {
+            bail!("JOB_CONCURRENCY must be lower than DATABASE_MAX_CONNECTIONS");
+        }
+
         Ok(Self {
             database_url,
             secret_key,
@@ -132,6 +158,8 @@ impl Config {
             smtp,
             json_logs,
             cors_origins,
+            db_max_connections,
+            job_concurrency,
         })
     }
 }
