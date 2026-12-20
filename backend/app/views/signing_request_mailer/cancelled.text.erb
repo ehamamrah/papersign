@@ -1,9 +1,0 @@
-Hi <%= @recipient_name %>,
-
-<%= @sender_name %> has cancelled the signing request for "<%= @title %>".
-<% if @reason.present? %>
-Reason given: <%= @reason %>
-<% end %>
-
-The signing link you received no longer works and there is nothing more you need to do.
-If you have questions, reply to this email to reach <%= @sender_name %>.
