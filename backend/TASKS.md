@@ -41,11 +41,11 @@ step and push after each phase (see AGENT.md "Git").
 - [x] `POST /recipients/:id/remind`, `POST /void` (+ cancellation email)
 
 ## 7. Public signing
-- [ ] `GET /api/sign/:token` (viewed once, `can_sign`/`reason`)
-- [ ] `GET /api/sign/:token/file`, `/signed_file`
-- [ ] `POST /api/sign/:token/complete` (consent, per-type validation, PNG data-URL decode check, row lock, sequential progression, completion)
-- [ ] `POST /api/sign/:token/decline` (+ owner email)
-- [ ] Rate limiting on `/api/sign/*`, token redaction in logs
+- [x] `GET /api/sign/:token` (viewed once, `can_sign`/`reason`)
+- [x] `GET /api/sign/:token/file`, `/signed_file`
+- [x] `POST /api/sign/:token/complete` (consent, per-type validation, PNG data-URL decode check, row lock, sequential progression, completion)
+- [x] `POST /api/sign/:token/decline` (+ owner email)
+- [x] Rate limiting on `/api/sign/*`, token redaction in logs
 
 ## 8. Finalization
 - [ ] Page geometry helper: effective box (CropBox ∩ MediaBox) + `/Rotate` → transform from normalized top-left coords

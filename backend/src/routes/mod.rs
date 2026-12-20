@@ -15,6 +15,7 @@ mod documents;
 mod fields;
 mod recipients;
 mod setup;
+mod signing;
 mod users;
 
 pub fn api() -> Router<AppState> {
@@ -53,6 +54,14 @@ pub fn api() -> Router<AppState> {
             post(recipients::remind),
         )
         .route("/documents/{id}/fields", axum::routing::put(fields::replace))
+        .route("/sign/{token}", get(signing::show))
+        .route("/sign/{token}/file", get(signing::file))
+        .route("/sign/{token}/signed_file", get(signing::signed_file))
+        .route(
+            "/sign/{token}/complete",
+            post(signing::complete).layer(DefaultBodyLimit::max(16 * 1024 * 1024)),
+        )
+        .route("/sign/{token}/decline", post(signing::decline))
 }
 
 /// `{ "data": ... }` with 200.

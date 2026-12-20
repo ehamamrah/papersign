@@ -50,6 +50,8 @@ pub enum Job {
         invited_by_name: String,
         invited_by_email: String,
     },
+    /// Stamps field values, appends the audit certificate and stores the signed PDF.
+    FinalizeDocument { document_id: i64 },
 }
 
 impl Job {
@@ -60,11 +62,15 @@ impl Job {
             Job::RecipientDeclined { .. } => "recipient_declined",
             Job::DocumentCompleted { .. } => "document_completed",
             Job::Welcome { .. } => "welcome",
+            Job::FinalizeDocument { .. } => "finalize_document",
         }
     }
 
     fn max_attempts(&self) -> i32 {
-        8
+        match self {
+            Job::FinalizeDocument { .. } => 5,
+            _ => 8,
+        }
     }
 }
 
@@ -192,6 +198,9 @@ async fn run_one(state: &AppState, job: ClaimedJob) {
 }
 
 async fn perform(state: &AppState, job: Job) -> anyhow::Result<()> {
+    if let Job::FinalizeDocument { document_id } = job {
+        anyhow::bail!("signed PDF generation is not available yet (document {document_id})");
+    }
     let mailer = &state.mailer;
     let config = &state.config;
     let mut conn = state.db.acquire().await?;
@@ -304,6 +313,7 @@ async fn perform(state: &AppState, job: Job) -> anyhow::Result<()> {
                     .await?;
             }
         }
+        Job::FinalizeDocument { .. } => unreachable!("handled above"),
     }
     Ok(())
 }
