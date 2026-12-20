@@ -411,7 +411,7 @@ async function handleSigning(path: string, opts: RequestOptions): Promise<unknow
       if (!body.consent) fail(422, 'validation_failed', 'Validation failed', { consent: ['must be accepted'] })
       const vals = (body.fields ?? []) as { id: number; value: string }[]
       const missing = s.fields.filter((f) => f.required && !vals.find((v) => v.id === f.id && v.value))
-      if (missing.length) fail(422, 'validation_failed', 'Please complete all required fields.', Object.fromEntries(missing.map((f) => [String(f.id), ["can't be blank"]])))
+      if (missing.length) fail(422, 'validation_failed', 'Please complete all required fields.', Object.fromEntries(missing.map((f) => [`fields.${f.id}`, ["is required"]])))
       for (const v of vals) {
         const f = d.fields.find((x) => x.id === v.id)
         if (f) f.value = v.value

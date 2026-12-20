@@ -186,10 +186,13 @@ async function finish() {
   } catch (e) {
     if (e instanceof ApiError && e.code === 'validation_failed') {
       const msgs: string[] = []
+      // CR-002: per-field problems are keyed "fields.<field id>"; "consent" for missing consent.
       for (const [k, list] of Object.entries(e.details)) {
-        const fid = Number(k.replace(/\D/g, ''))
+        const m = /^fields\.(\d+)$/.exec(k)
+        const fid = m ? Number(m[1]) : 0
         if (fid && fields.value.some((f) => f.id === fid)) fieldErrors.value[fid] = list[0]
-        else msgs.push(...list.map((m) => (k === 'base' || k === 'fields' ? m : `${k.replace(/_/g, ' ')} ${m}`)))
+        else if (k === 'consent') msgs.push('Please agree to sign electronically to continue.')
+        else msgs.push(...list.map((msg) => (k === 'base' || k.startsWith('fields') ? msg : `${k.replace(/_/g, ' ')} ${msg}`)))
       }
       formErrors.value = msgs.length ? msgs : Object.keys(fieldErrors.value).length ? ['Some fields need your attention.'] : [e.message]
       const first = Object.keys(fieldErrors.value)[0]

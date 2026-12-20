@@ -283,7 +283,27 @@ async function save(silent = false): Promise<boolean> {
     if (!silent) toasts.success('Changes saved')
     return true
   } catch (e) {
-    const detail = e instanceof ApiError && e.detailMessages.length ? e.detailMessages.join(' ') : errorMessage(e)
+    // CR-002: per-field problems are keyed "fields[<index>].<attribute>" (index into the payload).
+    let detail = errorMessage(e)
+    if (e instanceof ApiError && Object.keys(e.details).length) {
+      const msgs: string[] = []
+      let firstIndex: number | null = null
+      for (const [k, list] of Object.entries(e.details)) {
+        const m = /^fields\[(\d+)\]\.?(\w*)$/.exec(k)
+        if (m) {
+          const f = fields.value[Number(m[1])]
+          if (firstIndex === null && f) firstIndex = Number(m[1])
+          const what = f ? `${fieldTypeLabel[f.field_type]} field on page ${f.page}` : 'A field'
+          msgs.push(`${what}: ${m[2] ? `${m[2].replace(/_/g, ' ')} ` : ''}${list[0]}`)
+        } else msgs.push(...list.map((msg) => `${k.replace(/_/g, ' ')} ${msg}`))
+      }
+      detail = msgs.join(' ')
+      if (firstIndex !== null) {
+        const f = fields.value[firstIndex]
+        selectedId.value = f.localId
+        pageEl(f.page)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      }
+    }
     toasts.error('Couldn’t save fields', detail)
     return false
   } finally {
