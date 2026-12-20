@@ -60,6 +60,8 @@ All field positions are **normalized to the page**, origin top-left:
 - `page`: **1-based**.
 - The page box is the PDF page's **CropBox as rendered by pdf.js at rotation 0**.
   The backend must map with the same box when stamping (y-axis flips: PDF origin is bottom-left).
+- Pages with a `/Rotate` entry: positions are relative to the page **as displayed** (rotation
+  applied), i.e. pdf.js `page.getViewport({ scale })` without a `rotation` override (CR-001).
 
 ### Field values (signing)
 | field_type | value sent by signer | stamped into PDF as |

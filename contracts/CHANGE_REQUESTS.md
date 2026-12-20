@@ -21,7 +21,7 @@ Statuses: `proposed` → `accepted` | `rejected` → `implemented`
 
 ### CR-001: Clarify field geometry on pages with /Rotate
 - From: backend
-- Status: proposed
+- Status: implemented (accepted by the orchestrator; README updated in contract 1.1.1)
 - Breaking: no (clarification of existing semantics; no shape change)
 - Affects: README "Field geometry", `FieldInput`, `Field`
 - Problem: "CropBox as rendered by pdf.js at rotation 0" can be read two ways for PDFs whose

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: PaperSign API
-  version: 1.1.0
+  version: 1.1.1
   description: |
     Contract between the PaperSign backend (Rails) and frontend (Vue).
     This file is the single source of truth. See contracts/README.md for
