@@ -4,12 +4,12 @@ Check items off as you go. Add new tasks under the right phase. Commit after eac
 step and push after each phase (see AGENT.md "Git").
 
 ## 1. Foundation
-- [ ] `cargo new` (bin) in this folder; keep AGENT.md/PLAN.md/TASKS.md; `.gitignore` (`target/`, `.env`, `data/`)
-- [ ] `config.rs` from env (with defaults + validation of SECRET_KEY/APP_URL)
-- [ ] `error.rs`: `AppError` → `{error:{code,message,details}}` with contract HTTP statuses; JSON rejection + 404 fallback mapped too
-- [ ] sqlx pool, embedded migrations for all tables (PLAN.md), run on boot
-- [ ] `GET /health`, tracing (JSON when `RUST_LOG_FORMAT=json` or in release), request ids, dev CORS for `http://localhost:3000`
-- [ ] Local Postgres for dev: `docker run -d --name papersign-dev-db -e POSTGRES_PASSWORD=postgres -p 5433:5432 postgres:17-alpine`
+- [x] `cargo new` (bin) in this folder; keep AGENT.md/PLAN.md/TASKS.md; `.gitignore` (`target/`, `.env`, `data/`)
+- [x] `config.rs` from env (with defaults + validation of SECRET_KEY/APP_URL)
+- [x] `error.rs`: `AppError` → `{error:{code,message,details}}` with contract HTTP statuses; JSON rejection + 404 fallback mapped too
+- [x] sqlx pool, embedded migrations for all tables (PLAN.md), run on boot
+- [x] `GET /health`, tracing (JSON when `RUST_LOG_FORMAT=json` or in release), request ids, dev CORS for `http://localhost:3000`
+- [x] Local Postgres for dev: `docker run -d --name papersign-dev-db -e POSTGRES_PASSWORD=postgres -p 5433:5432 postgres:17-alpine`
 
 ## 2. Auth
 - [ ] Session tokens (generate, digest, expiry), `AuthUser` extractor, `AdminUser` extractor
