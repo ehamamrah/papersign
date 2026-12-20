@@ -1,0 +1,12 @@
+node_modules
+dist
+.vscode
+.idea
+*.log
+*.local
+.env*
+.DS_Store
+AGENT.md
+PLAN.md
+TASKS.md
+README.md
