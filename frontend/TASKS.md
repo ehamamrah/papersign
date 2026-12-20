@@ -66,7 +66,7 @@ step and push after each phase (see AGENT.md "Git").
 - [x] Responsive pass 360 / 768 / 1280 (screenshots with headless Chrome via npx one-offs, viewed with the Read tool)
 
 ## 10. Ship
-- [ ] `Dockerfile` (standalone output, non-root, port 3000), `.dockerignore`
-- [ ] `npm run build` passes with zero type/lint errors; `docker build -t papersign-frontend ./frontend` succeeds
-- [ ] `README.md`
-- [ ] Re-read `../contracts/CHANGE_REQUESTS.md`; acknowledge backend entries
+- [x] `Dockerfile` (standalone output, non-root, port 3000), `.dockerignore`
+- [x] `npm run build` passes with zero type/lint errors; `docker build -t papersign-frontend ./frontend` succeeds
+- [x] `README.md`
+- [x] Re-read `../contracts/CHANGE_REQUESTS.md`; acknowledge backend entries
