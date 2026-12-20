@@ -7,6 +7,7 @@ use axum::{
 };
 use serde::Deserialize;
 use serde_json::json;
+use sqlx::{Postgres, QueryBuilder};
 
 use super::{created, data, no_content};
 use crate::{
@@ -48,6 +49,50 @@ fn like_pattern(q: &str) -> String {
         .replace('%', "\\%")
         .replace('_', "\\_");
     format!("%{escaped}%")
+}
+
+/// `WHERE` clause of the document list. Built per request so each variant gets
+/// its own plan: catch-all predicates such as `($1 OR owner_id = $2)` stop
+/// PostgreSQL from using the owner/status/trigram indexes once it switches to a
+/// generic plan for the prepared statement.
+#[derive(Clone)]
+struct ListFilter {
+    owner_id: Option<i64>,
+    status: Option<String>,
+    /// Escaped `ILIKE` pattern.
+    pattern: Option<String>,
+}
+
+impl ListFilter {
+    fn push_where(&self, qb: &mut QueryBuilder<Postgres>) {
+        qb.push(" WHERE TRUE");
+        if let Some(owner_id) = self.owner_id {
+            qb.push(" AND d.owner_id = ").push_bind(owner_id);
+        }
+        if let Some(status) = &self.status {
+            qb.push(" AND d.status = ").push_bind(status.clone());
+        }
+        if let Some(pattern) = &self.pattern {
+            // A UNION of two index-friendly lookups rather than `title ILIKE … OR
+            // EXISTS (…)`, which forces a per-row subplan over every document.
+            qb.push(" AND d.id IN (SELECT id FROM documents WHERE title ILIKE ")
+                .push_bind(pattern.clone())
+                .push(" UNION SELECT document_id FROM recipients WHERE name ILIKE ")
+                .push_bind(pattern.clone())
+                .push(" OR email ILIKE ")
+                .push_bind(pattern.clone())
+                .push(")");
+        }
+    }
+}
+
+/// `"a, b"` → `"d.a, d.b"`.
+fn prefixed_columns(alias: &str, columns: &str) -> String {
+    columns
+        .split(',')
+        .map(|c| format!("{alias}.{}", c.trim()))
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 pub async fn index(
@@ -96,85 +141,86 @@ pub async fn index(
 
     // Members only ever see their own documents, whatever scope they ask for.
     let see_all = user.is_admin() && scope == "all";
+    let filter = ListFilter {
+        owner_id: (!see_all).then_some(user.id),
+        status: status.map(str::to_string),
+        pattern: q,
+    };
 
+    // The three reads are independent: run them concurrently on the pool.
+    let mut counts_query =
+        QueryBuilder::<Postgres>::new("SELECT status, count(*) FROM documents d");
+    ListFilter {
+        status: None,
+        pattern: None,
+        ..filter.clone()
+    }
+    .push_where(&mut counts_query);
+    counts_query.push(" GROUP BY status");
+
+    let mut total_query = QueryBuilder::<Postgres>::new("SELECT count(*) FROM documents d");
+    filter.push_where(&mut total_query);
+
+    let mut page_query = QueryBuilder::<Postgres>::new(format!(
+        "SELECT {} FROM documents d",
+        prefixed_columns("d", DOCUMENT_COLUMNS)
+    ));
+    filter.push_where(&mut page_query);
+    page_query
+        .push(" ORDER BY d.created_at DESC, d.id DESC LIMIT ")
+        .push_bind(per_page)
+        .push(" OFFSET ")
+        .push_bind((page - 1).saturating_mul(per_page));
+
+    let (count_rows, total, docs) = tokio::try_join!(
+        counts_query
+            .build_query_as::<(String, i64)>()
+            .fetch_all(&state.db),
+        total_query.build_query_scalar::<i64>().fetch_one(&state.db),
+        page_query.build_query_as::<Document>().fetch_all(&state.db),
+    )?;
     let mut counts: HashMap<String, i64> = DOCUMENT_STATUSES
         .iter()
         .map(|s| (s.to_string(), 0))
         .collect();
-    let rows: Vec<(String, i64)> = sqlx::query_as(
-        "SELECT status, count(*) FROM documents WHERE ($1 OR owner_id = $2) GROUP BY status",
-    )
-    .bind(see_all)
-    .bind(user.id)
-    .fetch_all(&state.db)
-    .await?;
-    counts.extend(rows);
+    counts.extend(count_rows);
 
-    const FILTER: &str = "($1 OR d.owner_id = $2)
-        AND ($3::text IS NULL OR d.status = $3)
-        AND ($4::text IS NULL OR d.title ILIKE $4 OR EXISTS (
-            SELECT 1 FROM recipients r WHERE r.document_id = d.id
-              AND (r.name ILIKE $4 OR r.email ILIKE $4)))";
-
-    let total: i64 = sqlx::query_scalar(sql!("SELECT count(*) FROM documents d WHERE {FILTER}"))
-        .bind(see_all)
-        .bind(user.id)
-        .bind(status)
-        .bind(q.as_deref())
-        .fetch_one(&state.db)
-        .await?;
-
-    let cols = DOCUMENT_COLUMNS
-        .split(", ")
-        .map(|c| format!("d.{}", c.trim()))
-        .collect::<Vec<_>>()
-        .join(", ");
-    let docs = sqlx::query_as::<_, Document>(sql!(
-        "SELECT {cols} FROM documents d WHERE {FILTER}
-         ORDER BY d.created_at DESC, d.id DESC LIMIT $5 OFFSET $6"
-    ))
-    .bind(see_all)
-    .bind(user.id)
-    .bind(status)
-    .bind(q.as_deref())
-    .bind(per_page)
-    .bind((page - 1).saturating_mul(per_page))
-    .fetch_all(&state.db)
-    .await?;
-
+    // Owners and recipients of the page in two batched queries (no N+1), then
+    // joined in memory through hash maps.
     let ids: Vec<i64> = docs.iter().map(|d| d.id).collect();
-    let owner_ids: Vec<i64> = docs.iter().map(|d| d.owner_id).collect();
-    let owners: Vec<OwnerRef> =
-        sqlx::query_as("SELECT id, name, email FROM users WHERE id = ANY($1)")
+    let mut owner_ids: Vec<i64> = docs.iter().map(|d| d.owner_id).collect();
+    owner_ids.sort_unstable();
+    owner_ids.dedup();
+    let (owners, recipients) = tokio::try_join!(
+        sqlx::query_as::<_, OwnerRef>("SELECT id, name, email FROM users WHERE id = ANY($1)")
             .bind(&owner_ids)
-            .fetch_all(&state.db)
-            .await?;
-    let recipients = sqlx::query_as::<_, Recipient>(sql!(
-        "SELECT {RECIPIENT_COLUMNS} FROM recipients WHERE document_id = ANY($1)
-         ORDER BY signing_order, id"
-    ))
-    .bind(&ids)
-    .fetch_all(&state.db)
-    .await?;
+            .fetch_all(&state.db),
+        sqlx::query_as::<_, Recipient>(sql!(
+            "SELECT {RECIPIENT_COLUMNS} FROM recipients WHERE document_id = ANY($1)
+             ORDER BY signing_order, id"
+        ))
+        .bind(&ids)
+        .fetch_all(&state.db),
+    )?;
+    let owners: HashMap<i64, OwnerRef> = owners.into_iter().map(|o| (o.id, o)).collect();
+    let mut recipients_by_doc: HashMap<i64, Vec<Recipient>> = HashMap::new();
+    for r in recipients {
+        recipients_by_doc.entry(r.document_id).or_default().push(r);
+    }
 
     let items: Vec<DocumentSummaryJson> = docs
         .iter()
         .map(|d| {
-            let owner = owners
-                .iter()
-                .find(|o| o.id == d.owner_id)
-                .cloned()
-                .unwrap_or(OwnerRef {
-                    id: d.owner_id,
-                    name: String::new(),
-                    email: String::new(),
-                });
-            let rs: Vec<Recipient> = recipients
-                .iter()
-                .filter(|r| r.document_id == d.id)
-                .cloned()
-                .collect();
-            DocumentSummaryJson::new(d, owner, &rs, &state.config)
+            let owner = owners.get(&d.owner_id).cloned().unwrap_or(OwnerRef {
+                id: d.owner_id,
+                name: String::new(),
+                email: String::new(),
+            });
+            let rs = recipients_by_doc
+                .get(&d.id)
+                .map(Vec::as_slice)
+                .unwrap_or_default();
+            DocumentSummaryJson::new(d, owner, rs, &state.config)
         })
         .collect();
 
@@ -227,7 +273,8 @@ pub async fn create(
     let mut multipart = multipart
         .map_err(|_| AppError::invalid("file", "must be uploaded as multipart/form-data"))?;
 
-    let mut file: Option<(Option<String>, Vec<u8>)> = None;
+    // `Bytes` is kept as is: copying it into a Vec would double peak memory per upload.
+    let mut file: Option<(Option<String>, bytes::Bytes)> = None;
     let mut title: Option<String> = None;
     loop {
         let field = match multipart.next_field().await {
@@ -246,7 +293,7 @@ pub async fn create(
                         AppError::invalid("file", "could not be read")
                     }
                 })?;
-                file = Some((name, bytes.to_vec()));
+                file = Some((name, bytes));
             }
             Some("title") => {
                 title = Some(
@@ -476,13 +523,36 @@ pub fn content_disposition(kind: &str, file_name: &str) -> HeaderValue {
     .unwrap_or_else(|_| HeaderValue::from_static("attachment"))
 }
 
-pub fn pdf_response(bytes: Vec<u8>, disposition: HeaderValue) -> Response {
-    (
+/// Streams a stored PDF in 64 KiB chunks instead of loading the whole file
+/// (up to 20 MB) into memory for every download.
+pub async fn pdf_response(
+    storage: &Storage,
+    key: &str,
+    disposition: HeaderValue,
+) -> AppResult<Response> {
+    use tokio::io::AsyncReadExt;
+
+    let (file, len) = storage.open(key).await?;
+    let chunks = futures_util::stream::unfold(Some(file), |file| async move {
+        let mut file = file?;
+        let mut buf = vec![0u8; 64 * 1024];
+        match file.read(&mut buf).await {
+            Ok(0) => None,
+            Ok(n) => {
+                buf.truncate(n);
+                Some((Ok(bytes::Bytes::from(buf)), Some(file)))
+            }
+            // Yield the error once, then end the stream.
+            Err(err) => Some((Err::<bytes::Bytes, _>(err), None)),
+        }
+    });
+    Ok((
         [
             (
                 header::CONTENT_TYPE,
                 HeaderValue::from_static("application/pdf"),
             ),
+            (header::CONTENT_LENGTH, HeaderValue::from(len)),
             (header::CONTENT_DISPOSITION, disposition),
             (
                 header::CACHE_CONTROL,
@@ -497,9 +567,9 @@ pub fn pdf_response(bytes: Vec<u8>, disposition: HeaderValue) -> Response {
                 HeaderValue::from_static("no-referrer"),
             ),
         ],
-        bytes,
+        axum::body::Body::from_stream(chunks),
     )
-        .into_response()
+        .into_response())
 }
 
 pub async fn file(
@@ -508,11 +578,12 @@ pub async fn file(
     Path(id): Path<i64>,
 ) -> AppResult<Response> {
     let doc = documents::find_visible(&state.db, &user, id).await?;
-    let bytes = state.storage.read(&doc.original_path).await?;
-    Ok(pdf_response(
-        bytes,
+    pdf_response(
+        &state.storage,
+        &doc.original_path,
         content_disposition("inline", &doc.file_name),
-    ))
+    )
+    .await
 }
 
 pub async fn signed_file(
@@ -526,11 +597,12 @@ pub async fn signed_file(
             "The signed PDF is not available yet".into(),
         ));
     };
-    let bytes = state.storage.read(path).await?;
-    Ok(pdf_response(
-        bytes,
+    pdf_response(
+        &state.storage,
+        path,
         content_disposition("attachment", &doc.signed_file_name()),
-    ))
+    )
+    .await
 }
 
 pub async fn audit_events(

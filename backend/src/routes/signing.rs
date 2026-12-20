@@ -72,19 +72,26 @@ pub async fn show(
     Path(token): Path<String>,
 ) -> AppResult<Response> {
     rate_limit(&state, &client, false)?;
-    let (recipient, document) = load(&state, &token).await?;
+    let (mut recipient, document) = load(&state, &token).await?;
 
     if blocked_reason(&recipient, &document).is_none() && recipient.status == "sent" {
+        // One conditional UPDATE: only the first view flips sent → viewed (so the
+        // audit event is written once even if the page is opened twice at the same
+        // moment), and only while the document is still out for signature. FOR SHARE
+        // orders it with void/decline/complete, which lock the document FOR UPDATE,
+        // without making concurrent viewers wait on each other.
         let mut tx = state.db.begin().await?;
-        let (recipient, document) = lock(&mut tx, &recipient).await?;
-        if blocked_reason(&recipient, &document).is_none() && recipient.status == "sent" {
-            sqlx::query(
-                "UPDATE recipients SET status = 'viewed', viewed_at = now(), updated_at = now()
-                 WHERE id = $1",
-            )
-            .bind(recipient.id)
-            .execute(&mut *tx)
-            .await?;
+        let viewed_at: Option<time::OffsetDateTime> = sqlx::query_scalar(
+            "UPDATE recipients r SET status = 'viewed', viewed_at = now(), updated_at = now()
+             WHERE r.id = $1 AND r.status = 'sent'
+               AND EXISTS (SELECT 1 FROM documents d
+                           WHERE d.id = r.document_id AND d.status = 'sent' FOR SHARE)
+             RETURNING r.viewed_at",
+        )
+        .bind(recipient.id)
+        .fetch_optional(&mut *tx)
+        .await?;
+        if let Some(viewed_at) = viewed_at {
             audit::log(
                 &mut tx,
                 audit::Event {
@@ -97,11 +104,12 @@ pub async fn show(
                 },
             )
             .await?;
+            recipient.status = "viewed".into();
+            recipient.viewed_at = Some(viewed_at);
         }
         tx.commit().await?;
     }
 
-    let (recipient, document) = load(&state, &token).await?;
     let mut conn = state.db.acquire().await?;
     Ok(data(
         signing::session(&mut conn, &recipient, &document).await?,
@@ -118,11 +126,12 @@ pub async fn file(
     if document.status == "voided" {
         return Err(AppError::not_found());
     }
-    let bytes = state.storage.read(&document.original_path).await?;
-    Ok(pdf_response(
-        bytes,
+    pdf_response(
+        &state.storage,
+        &document.original_path,
         content_disposition("inline", &document.file_name),
-    ))
+    )
+    .await
 }
 
 pub async fn signed_file(
@@ -140,11 +149,12 @@ pub async fn signed_file(
             ));
         }
     };
-    let bytes = state.storage.read(path).await?;
-    Ok(pdf_response(
-        bytes,
+    pdf_response(
+        &state.storage,
+        path,
         content_disposition("attachment", &document.signed_file_name()),
-    ))
+    )
+    .await
 }
 
 pub async fn complete(
@@ -180,16 +190,18 @@ pub async fn complete(
         return Err(AppError::invalid_state(blocked_message(reason)));
     }
 
-    for (field_id, value) in &values {
-        sqlx::query(
-            "UPDATE fields SET value = $2, updated_at = now() WHERE id = $1 AND recipient_id = $3",
-        )
-        .bind(field_id)
-        .bind(value)
-        .bind(recipient.id)
-        .execute(&mut *tx)
-        .await?;
-    }
+    // All values in one statement rather than one UPDATE per field.
+    let (field_ids, field_values): (Vec<i64>, Vec<Option<String>>) = values.iter().cloned().unzip();
+    sqlx::query(
+        "UPDATE fields f SET value = u.value, updated_at = now()
+         FROM UNNEST($1::int8[], $2::text[]) AS u(id, value)
+         WHERE f.id = u.id AND f.recipient_id = $3",
+    )
+    .bind(&field_ids)
+    .bind(&field_values)
+    .bind(recipient.id)
+    .execute(&mut *tx)
+    .await?;
     sqlx::query(
         "UPDATE recipients SET status = 'signed', signed_at = now(), signed_ip = $2,
              signed_user_agent = $3, updated_at = now()

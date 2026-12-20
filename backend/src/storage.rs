@@ -67,6 +67,16 @@ impl Storage {
             .with_context(|| format!("cannot read {}", path.display()))
     }
 
+    /// Opens a stored file for streaming; returns it with its size in bytes.
+    pub async fn open(&self, key: &str) -> anyhow::Result<(tokio::fs::File, u64)> {
+        let path = self.resolve(key)?;
+        let file = tokio::fs::File::open(&path)
+            .await
+            .with_context(|| format!("cannot open {}", path.display()))?;
+        let len = file.metadata().await?.len();
+        Ok((file, len))
+    }
+
     /// Removes a document's folder (best effort).
     pub async fn delete_document(&self, document_id: i64) {
         let dir = self.root.join(format!("documents/{document_id}"));
