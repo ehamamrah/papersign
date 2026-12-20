@@ -194,6 +194,13 @@ pub async fn remind(
             "This recipient is not waiting to sign",
         ));
     }
+    // Every reminder is an email to an address the sender typed in: cap them so
+    // the instance can't be used to flood someone's inbox.
+    state.limiter.check(
+        format!("remind:{}", recipient.id),
+        3,
+        std::time::Duration::from_secs(3600),
+    )?;
     state
         .jobs
         .enqueue(

@@ -1,5 +1,7 @@
 //! Bearer-token sessions and the `AuthUser` / `AdminUser` extractors.
 
+use std::sync::LazyLock;
+
 use axum::{
     extract::FromRequestParts,
     http::{header, request::Parts},
@@ -77,20 +79,24 @@ impl FromRequestParts<AppState> for AuthUser {
     async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, AppError> {
         let token = bearer_token(parts).ok_or_else(AppError::unauthorized)?;
         let digest = crypto::sha256(token.as_bytes()).to_vec();
-        let user_cols = USER_COLUMNS
-            .split(", ")
-            .map(|c| format!("u.{c}"))
-            .collect::<Vec<_>>()
-            .join(", ");
-        let row = sqlx::query_as::<_, SessionRow>(sql!(
-            "SELECT s.id AS session_id, s.last_used_at, {user_cols}
-             FROM sessions s JOIN users u ON u.id = s.user_id
-             WHERE s.token_digest = $1 AND s.expires_at > now()"
-        ))
-        .bind(&digest)
-        .fetch_optional(&state.db)
-        .await?
-        .ok_or_else(AppError::unauthorized)?;
+        // Built once: this runs on every authenticated request.
+        static QUERY: LazyLock<String> = LazyLock::new(|| {
+            let user_cols = USER_COLUMNS
+                .split(", ")
+                .map(|c| format!("u.{c}"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            format!(
+                "SELECT s.id AS session_id, s.last_used_at, {user_cols}
+                 FROM sessions s JOIN users u ON u.id = s.user_id
+                 WHERE s.token_digest = $1 AND s.expires_at > now()"
+            )
+        });
+        let row = sqlx::query_as::<_, SessionRow>(sqlx::AssertSqlSafe(QUERY.as_str()))
+            .bind(&digest)
+            .fetch_optional(&state.db)
+            .await?
+            .ok_or_else(AppError::unauthorized)?;
 
         if OffsetDateTime::now_utc() - row.last_used_at > TOUCH_INTERVAL {
             sqlx::query("UPDATE sessions SET last_used_at = now() WHERE id = $1")

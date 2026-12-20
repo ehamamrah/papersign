@@ -270,6 +270,12 @@ pub async fn create(
     client: ClientInfo,
     multipart: Result<Multipart, MultipartRejection>,
 ) -> AppResult<Response> {
+    // Each upload is parsed and stored (up to 20 MB): bound how fast one account can do it.
+    state.limiter.check(
+        format!("upload:{}", user.id),
+        60,
+        std::time::Duration::from_secs(3600),
+    )?;
     let mut multipart = multipart
         .map_err(|_| AppError::invalid("file", "must be uploaded as multipart/form-data"))?;
 
