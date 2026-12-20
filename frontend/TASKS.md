@@ -24,19 +24,19 @@ step and push after each phase (see AGENT.md "Git").
 - [x] Upload: drag & drop + picker, PDF-only, 20 MB check, progress, redirect to editor
 
 ## 4. PDF
-- [ ] `lib/pdf.ts` (client-only dynamic import, worker)
-- [ ] `PdfPage` (HiDPI canvas, overlay children, size reporting, lazy render)
-- [ ] `PdfDocument` (all pages, zoom, page labels)
+- [x] `lib/pdf.ts` (client-only dynamic import, worker)
+- [x] `PdfPage` (HiDPI canvas, overlay children, size reporting, lazy render)
+- [x] `PdfDocument` (all pages, zoom, page labels)
 
 ## 5. Editor
-- [ ] Layout: palette + recipients | pages | properties (responsive)
-- [ ] Recipients panel (API CRUD, colors, signing order, sequential toggle, active recipient)
-- [ ] Drag from palette → drop (pointer events, touch)
-- [ ] FieldBox: move, resize, select, delete, duplicate, arrow-key nudge, clamp
-- [ ] Properties panel (type, recipient, required, label)
-- [ ] Save (`PUT /fields`) + CR-002 error mapping, dirty guards, Cmd/Ctrl+S
-- [ ] Inline title edit (PATCH)
-- [ ] SendDialog: message, sequential toggle, summary, `not_ready` details, success → detail page
+- [x] Layout: palette + recipients | pages | properties (responsive)
+- [x] Recipients panel (API CRUD, colors, signing order, sequential toggle, active recipient)
+- [x] Drag from palette → drop (pointer events, touch)
+- [x] FieldBox: move, resize, select, delete, duplicate, arrow-key nudge, clamp
+- [x] Properties panel (type, recipient, required, label)
+- [x] Save (`PUT /fields`) + CR-002 error mapping, dirty guards, Cmd/Ctrl+S
+- [x] Inline title edit (PATCH)
+- [x] SendDialog: message, sequential toggle, summary, `not_ready` details, success → detail page
 
 ## 6. Document detail
 - [ ] Header + actions: Download signed, Void, Delete, Edit (by status)
