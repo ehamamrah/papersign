@@ -18,10 +18,10 @@ step and push after each phase (see AGENT.md "Git").
 - [x] `PATCH /api/profile` (current_password rule)
 
 ## 3. Users, mail, jobs
-- [ ] `jobs` worker (claim with `SKIP LOCKED`, retry with backoff, max attempts), graceful shutdown
-- [ ] Mailer (`lettre`, SMTP_SECURITY modes), shared HTML layout + text versions
-- [ ] `GET/POST /api/users`, `PATCH/DELETE /api/users/:id` (admin only, no self demote/delete, reassign documents on delete)
-- [ ] Welcome email
+- [x] `jobs` worker (claim with `SKIP LOCKED`, retry with backoff, max attempts), graceful shutdown
+- [x] Mailer (`lettre`, SMTP_SECURITY modes), shared HTML layout + text versions
+- [x] `GET/POST /api/users`, `PATCH/DELETE /api/users/:id` (admin only, no self demote/delete, reassign documents on delete)
+- [x] Welcome email
 
 ## 4. Documents
 - [ ] Storage module (atomic writes, paths per document)

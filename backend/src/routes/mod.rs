@@ -11,6 +11,7 @@ use crate::state::AppState;
 
 mod auth;
 mod setup;
+mod users;
 
 pub fn api() -> Router<AppState> {
     Router::new()
@@ -19,6 +20,8 @@ pub fn api() -> Router<AppState> {
         .route("/auth/logout", axum::routing::delete(auth::logout))
         .route("/auth/me", get(auth::me))
         .route("/profile", axum::routing::patch(auth::update_profile))
+        .route("/users", get(users::index).post(users::create))
+        .route("/users/{id}", axum::routing::patch(users::update).delete(users::destroy))
 }
 
 /// `{ "data": ... }` with 200.
