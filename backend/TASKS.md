@@ -48,14 +48,14 @@ step and push after each phase (see AGENT.md "Git").
 - [x] Rate limiting on `/api/sign/*`, token redaction in logs
 
 ## 8. Finalization
-- [ ] Page geometry helper: effective box (CropBox ∩ MediaBox) + `/Rotate` → transform from normalized top-left coords
-- [ ] Stamper: images (alpha via SMask, fit + center), text (embedded Unicode font, auto-shrink), checkbox tick
-- [ ] Certificate page(s): title, document id, original sha256, recipients (signed_at, IP, UA), event log
-- [ ] `finalize_document` job: write signed file + sha256, audit, completed emails (attach if < 10 MB)
+- [x] Page geometry helper: effective box (CropBox ∩ MediaBox) + `/Rotate` → transform from normalized top-left coords
+- [x] Stamper: images (alpha via SMask, fit + center), text (embedded Unicode font, auto-shrink), checkbox tick
+- [x] Certificate page(s): title, document id, original sha256, recipients (signed_at, IP, UA), event log
+- [x] `finalize_document` job: write signed file + sha256, audit, completed emails (attach if < 10 MB)
 
 ## 9. Audit
-- [ ] `GET /api/documents/:id/audit_events`
-- [ ] Every action in the contract enum is written somewhere
+- [x] `GET /api/documents/:id/audit_events`
+- [x] Every action in the contract enum is written somewhere
 
 ## 10. Ship
 - [ ] `Dockerfile` (multi-stage, dependency caching, `debian:bookworm-slim` or distroless runtime, non-root, `EXPOSE 8000`, ca-certificates, fonts bundled)

@@ -31,7 +31,9 @@ use anyhow::Context;
 use tokio::sync::watch;
 use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
 
-use crate::{config::Config, jobs::JobQueue, ratelimit::RateLimiter, state::AppState, storage::Storage};
+use crate::{
+    config::Config, jobs::JobQueue, ratelimit::RateLimiter, state::AppState, storage::Storage,
+};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {

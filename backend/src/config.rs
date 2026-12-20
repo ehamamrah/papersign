@@ -60,12 +60,15 @@ impl Config {
 
         let secret_hex = var("SECRET_KEY").context("SECRET_KEY must be set")?;
         if secret_hex.len() < 64 {
-            bail!("SECRET_KEY must be at least 64 hex characters (generate one with `openssl rand -hex 64`)");
+            bail!(
+                "SECRET_KEY must be at least 64 hex characters (generate one with `openssl rand -hex 64`)"
+            );
         }
         let secret_key = hex::decode(&secret_hex)
             .context("SECRET_KEY must be hex encoded (generate one with `openssl rand -hex 64`)")?;
 
-        let app_url = var("APP_URL").context("APP_URL must be set, e.g. https://sign.example.com")?;
+        let app_url =
+            var("APP_URL").context("APP_URL must be set, e.g. https://sign.example.com")?;
         if !(app_url.starts_with("http://") || app_url.starts_with("https://")) {
             bail!("APP_URL must start with http:// or https://");
         }

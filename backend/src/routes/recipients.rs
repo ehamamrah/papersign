@@ -190,7 +190,9 @@ pub async fn remind(
         ));
     }
     if !recipient.awaiting_signature() {
-        return Err(AppError::invalid_state("This recipient is not waiting to sign"));
+        return Err(AppError::invalid_state(
+            "This recipient is not waiting to sign",
+        ));
     }
     state
         .jobs

@@ -1,10 +1,7 @@
 use std::collections::HashMap;
 
 use axum::{
-    extract::{
-        Multipart, Path, Query, State,
-        multipart::MultipartRejection,
-    },
+    extract::{Multipart, Path, Query, State, multipart::MultipartRejection},
     http::{HeaderValue, header},
     response::{IntoResponse, Response},
 };
@@ -18,11 +15,11 @@ use crate::{
     crypto,
     error::{AppError, AppResult},
     input::{Errors, JsonObject, opt_bool, opt_string},
+    jobs::Job,
     models::{
         AUDIT_COLUMNS, AuditEvent, AuditEventJson, DOCUMENT_COLUMNS, DOCUMENT_STATUSES, Document,
         DocumentSummaryJson, OwnerRef, RECIPIENT_COLUMNS, Recipient,
     },
-    jobs::Job,
     pdf,
     services::{
         audit::{self, Actor},
@@ -100,8 +97,10 @@ pub async fn index(
     // Members only ever see their own documents, whatever scope they ask for.
     let see_all = user.is_admin() && scope == "all";
 
-    let mut counts: HashMap<String, i64> =
-        DOCUMENT_STATUSES.iter().map(|s| (s.to_string(), 0)).collect();
+    let mut counts: HashMap<String, i64> = DOCUMENT_STATUSES
+        .iter()
+        .map(|s| (s.to_string(), 0))
+        .collect();
     let rows: Vec<(String, i64)> = sqlx::query_as(
         "SELECT status, count(*) FROM documents WHERE ($1 OR owner_id = $2) GROUP BY status",
     )
@@ -225,8 +224,8 @@ pub async fn create(
     client: ClientInfo,
     multipart: Result<Multipart, MultipartRejection>,
 ) -> AppResult<Response> {
-    let mut multipart =
-        multipart.map_err(|_| AppError::invalid("file", "must be uploaded as multipart/form-data"))?;
+    let mut multipart = multipart
+        .map_err(|_| AppError::invalid("file", "must be uploaded as multipart/form-data"))?;
 
     let mut file: Option<(Option<String>, Vec<u8>)> = None;
     let mut title: Option<String> = None;
@@ -271,9 +270,15 @@ pub async fn create(
         return Err(file_too_large());
     }
     let file_name = sanitize_file_name(file_name.as_deref());
-    let title = match title.map(|t| t.trim().to_string()).filter(|t| !t.is_empty()) {
+    let title = match title
+        .map(|t| t.trim().to_string())
+        .filter(|t| !t.is_empty())
+    {
         Some(t) if t.chars().count() > 200 => {
-            return Err(AppError::invalid("title", "is too long (maximum is 200 characters)"));
+            return Err(AppError::invalid(
+                "title",
+                "is too long (maximum is 200 characters)",
+            ));
         }
         Some(t) => t,
         None => {
@@ -344,7 +349,9 @@ pub async fn create(
     }
 
     let mut conn = state.db.acquire().await?;
-    Ok(created(documents::document_json(&mut conn, &state.config, id).await?))
+    Ok(created(
+        documents::document_json(&mut conn, &state.config, id).await?,
+    ))
 }
 
 pub async fn show(
@@ -354,7 +361,9 @@ pub async fn show(
 ) -> AppResult<Response> {
     let doc = documents::find_visible(&state.db, &user, id).await?;
     let mut conn = state.db.acquire().await?;
-    Ok(data(documents::document_json(&mut conn, &state.config, doc.id).await?))
+    Ok(data(
+        documents::document_json(&mut conn, &state.config, doc.id).await?,
+    ))
 }
 
 pub async fn update(
@@ -366,7 +375,9 @@ pub async fn update(
     let mut tx = state.db.begin().await?;
     let doc = documents::lock_visible(&mut tx, &user, id).await?;
     if doc.status != "draft" {
-        return Err(AppError::invalid_state("Only draft documents can be edited"));
+        return Err(AppError::invalid_state(
+            "Only draft documents can be edited",
+        ));
     }
 
     let mut errors = Errors::new();
@@ -389,7 +400,12 @@ pub async fn update(
         }
         m
     });
-    let sequential = opt_bool(&body, "sequential_signing", "sequential_signing", &mut errors);
+    let sequential = opt_bool(
+        &body,
+        "sequential_signing",
+        "sequential_signing",
+        &mut errors,
+    );
     errors.into_result()?;
 
     sqlx::query(
@@ -437,7 +453,13 @@ pub async fn destroy(
 pub fn content_disposition(kind: &str, file_name: &str) -> HeaderValue {
     let ascii: String = file_name
         .chars()
-        .map(|c| if c.is_ascii_graphic() || c == ' ' { c } else { '_' })
+        .map(|c| {
+            if c.is_ascii_graphic() || c == ' ' {
+                c
+            } else {
+                '_'
+            }
+        })
         .filter(|c| *c != '"' && *c != '\\')
         .collect();
     let mut encoded = String::new();
@@ -457,14 +479,23 @@ pub fn content_disposition(kind: &str, file_name: &str) -> HeaderValue {
 pub fn pdf_response(bytes: Vec<u8>, disposition: HeaderValue) -> Response {
     (
         [
-            (header::CONTENT_TYPE, HeaderValue::from_static("application/pdf")),
+            (
+                header::CONTENT_TYPE,
+                HeaderValue::from_static("application/pdf"),
+            ),
             (header::CONTENT_DISPOSITION, disposition),
-            (header::CACHE_CONTROL, HeaderValue::from_static("private, no-store")),
+            (
+                header::CACHE_CONTROL,
+                HeaderValue::from_static("private, no-store"),
+            ),
             (
                 header::X_CONTENT_TYPE_OPTIONS,
                 HeaderValue::from_static("nosniff"),
             ),
-            (header::REFERRER_POLICY, HeaderValue::from_static("no-referrer")),
+            (
+                header::REFERRER_POLICY,
+                HeaderValue::from_static("no-referrer"),
+            ),
         ],
         bytes,
     )
@@ -478,7 +509,10 @@ pub async fn file(
 ) -> AppResult<Response> {
     let doc = documents::find_visible(&state.db, &user, id).await?;
     let bytes = state.storage.read(&doc.original_path).await?;
-    Ok(pdf_response(bytes, content_disposition("inline", &doc.file_name)))
+    Ok(pdf_response(
+        bytes,
+        content_disposition("inline", &doc.file_name),
+    ))
 }
 
 pub async fn signed_file(
@@ -488,7 +522,9 @@ pub async fn signed_file(
 ) -> AppResult<Response> {
     let doc = documents::find_visible(&state.db, &user, id).await?;
     let Some(path) = doc.signed_path.as_deref().filter(|_| doc.has_signed_file()) else {
-        return Err(AppError::NotFound("The signed PDF is not available yet".into()));
+        return Err(AppError::NotFound(
+            "The signed PDF is not available yet".into(),
+        ));
     };
     let bytes = state.storage.read(path).await?;
     Ok(pdf_response(
@@ -509,7 +545,9 @@ pub async fn audit_events(
     .bind(doc.id)
     .fetch_all(&state.db)
     .await?;
-    Ok(data(events.iter().map(AuditEventJson::from).collect::<Vec<_>>()))
+    Ok(data(
+        events.iter().map(AuditEventJson::from).collect::<Vec<_>>(),
+    ))
 }
 
 /// draft → sent: checks the document is ready and emails the first recipients.
@@ -533,7 +571,10 @@ pub async fn send(
     }
     for r in &recipients {
         if !fields.iter().any(|f| f.recipient_id == r.id) {
-            problems.add("fields", format!("{} ({}) has no fields to fill in", r.name, r.email));
+            problems.add(
+                "fields",
+                format!("{} ({}) has no fields to fill in", r.name, r.email),
+            );
         }
     }
     let orphans = fields
@@ -541,11 +582,17 @@ pub async fn send(
         .filter(|f| !recipients.iter().any(|r| r.id == f.recipient_id))
         .count();
     if orphans > 0 {
-        problems.add("fields", format!("{orphans} field(s) are not assigned to a recipient"));
+        problems.add(
+            "fields",
+            format!("{orphans} field(s) are not assigned to a recipient"),
+        );
     }
     let out_of_range = fields.iter().filter(|f| f.page > doc.page_count).count();
     if out_of_range > 0 {
-        problems.add("fields", format!("{out_of_range} field(s) are on pages that don't exist"));
+        problems.add(
+            "fields",
+            format!("{out_of_range} field(s) are on pages that don't exist"),
+        );
     }
     if !problems.is_empty() {
         return Err(AppError::NotReady {

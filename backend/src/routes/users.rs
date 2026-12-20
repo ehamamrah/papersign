@@ -63,8 +63,13 @@ pub async fn create(
         }
         r => validate_role(r, &mut errors),
     };
-    let welcome = opt_bool(&body, "send_welcome_email", "send_welcome_email", &mut errors)
-        .unwrap_or(false);
+    let welcome = opt_bool(
+        &body,
+        "send_welcome_email",
+        "send_welcome_email",
+        &mut errors,
+    )
+    .unwrap_or(false);
     errors.into_result()?;
 
     let hash = crypto::hash_password_async(password).await?;

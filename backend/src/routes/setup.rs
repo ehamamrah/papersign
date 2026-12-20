@@ -72,5 +72,7 @@ pub async fn create(
     tx.commit().await?;
 
     tracing::info!(user_id = user.id, "first admin created");
-    Ok(created(json!({ "token": token, "user": UserJson::from(&user) })))
+    Ok(created(
+        json!({ "token": token, "user": UserJson::from(&user) }),
+    ))
 }

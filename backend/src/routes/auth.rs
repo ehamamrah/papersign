@@ -33,9 +33,11 @@ pub async fn login(
         .flatten()
         .unwrap_or_default();
     if !email.is_empty() {
-        state
-            .limiter
-            .check(format!("login:email:{email}"), 20, Duration::from_secs(3600))?;
+        state.limiter.check(
+            format!("login:email:{email}"),
+            20,
+            Duration::from_secs(3600),
+        )?;
     }
 
     let user = sqlx::query_as::<_, User>(sql!(
@@ -56,7 +58,9 @@ pub async fn login(
         Some(user) if valid => {
             let mut conn = state.db.acquire().await?;
             let token = start_session(&mut conn, user.id, &client).await?;
-            Ok(data(json!({ "token": token, "user": UserJson::from(&user) })))
+            Ok(data(
+                json!({ "token": token, "user": UserJson::from(&user) }),
+            ))
         }
         _ => Err(AppError::Unauthorized("Invalid email or password".into())),
     }

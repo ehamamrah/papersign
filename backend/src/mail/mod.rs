@@ -73,24 +73,19 @@ impl Mailer {
     }
 
     /// `"Jane Doe via PaperSign" <no-reply@example.com>` so recipients see who is asking.
-    pub fn from_on_behalf_of(&self, name: &str) -> Mailbox {
-        Mailbox::new(Some(format!("{name} via PaperSign")), self.from.email.clone())
+    pub fn on_behalf_of(&self, name: &str) -> Mailbox {
+        Mailbox::new(
+            Some(format!("{name} via PaperSign")),
+            self.from.email.clone(),
+        )
     }
 
     pub fn default_from(&self) -> Mailbox {
         self.from.clone()
     }
 
-    pub fn app_url(&self) -> &str {
-        &self.app_url
-    }
-
     /// Renders `<name>.html` and `<name>.txt` with the shared context.
-    pub fn render(
-        &self,
-        name: &str,
-        ctx: minijinja::Value,
-    ) -> anyhow::Result<(String, String)> {
+    pub fn render(&self, name: &str, ctx: minijinja::Value) -> anyhow::Result<(String, String)> {
         let app_host = self
             .app_url
             .trim_start_matches("https://")
@@ -118,11 +113,11 @@ impl Mailer {
         }
         let body = MultiPart::alternative_plain_html(email.text, email.html);
         let message = match email.attachment {
-            Some((name, bytes)) => builder.multipart(
-                MultiPart::mixed().multipart(body).singlepart(
+            Some((name, bytes)) => {
+                builder.multipart(MultiPart::mixed().multipart(body).singlepart(
                     Attachment::new(name).body(bytes, ContentType::parse("application/pdf")?),
-                ),
-            ),
+                ))
+            }
             None => builder.multipart(body),
         }
         .map_err(|e| anyhow!("cannot build email: {e}"))?;
@@ -147,23 +142,19 @@ fn templates() -> anyhow::Result<Environment<'static>> {
     let mut env = Environment::new();
     // HTML-escape only what matters (`& < > " '`), leaving URLs readable.
     env.set_formatter(|out, state, value| {
-        if *state.auto_escape() == minijinja::AutoEscape::Html && !value.is_safe() && !value.is_none() {
-            let text = value.to_string();
-            let mut escaped = String::with_capacity(text.len());
-            for c in text.chars() {
-                match c {
-                    '&' => escaped.push_str("&amp;"),
-                    '<' => escaped.push_str("&lt;"),
-                    '>' => escaped.push_str("&gt;"),
-                    '"' => escaped.push_str("&quot;"),
-                    '\'' => escaped.push_str("&#39;"),
-                    c => escaped.push(c),
-                }
-            }
-            out.write_str(&escaped).map_err(minijinja::Error::from)
+        if *state.auto_escape() == minijinja::AutoEscape::Html
+            && !value.is_safe()
+            && !value.is_none()
+        {
+            out.write_str(&escape_html(&value.to_string()))
+                .map_err(minijinja::Error::from)
         } else {
             minijinja::escape_formatter(out, state, value)
         }
+    });
+    // Escaped text with line breaks as <br>.
+    env.add_filter("nl2br", |text: String| {
+        minijinja::Value::from_safe_string(escape_html(&text).replace('\n', "<br>"))
     });
     macro_rules! add {
         ($($name:literal),* $(,)?) => {
@@ -185,4 +176,19 @@ fn templates() -> anyhow::Result<Environment<'static>> {
         "welcome.txt",
     );
     Ok(env)
+}
+
+fn escape_html(text: &str) -> String {
+    let mut escaped = String::with_capacity(text.len());
+    for c in text.chars() {
+        match c {
+            '&' => escaped.push_str("&amp;"),
+            '<' => escaped.push_str("&lt;"),
+            '>' => escaped.push_str("&gt;"),
+            '"' => escaped.push_str("&quot;"),
+            '\'' => escaped.push_str("&#39;"),
+            c => escaped.push(c),
+        }
+    }
+    escaped
 }

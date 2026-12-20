@@ -199,7 +199,7 @@ async fn run_one(state: &AppState, job: ClaimedJob) {
 
 async fn perform(state: &AppState, job: Job) -> anyhow::Result<()> {
     if let Job::FinalizeDocument { document_id } = job {
-        anyhow::bail!("signed PDF generation is not available yet (document {document_id})");
+        return crate::services::finalize::run(state, document_id).await;
     }
     let mailer = &state.mailer;
     let config = &state.config;
@@ -216,11 +216,15 @@ async fn perform(state: &AppState, job: Job) -> anyhow::Result<()> {
                 .await?
                 .context("document vanished")?;
             if document.status != "sent" || !recipient.awaiting_signature() {
-                tracing::info!(recipient_id, "signing email skipped: no longer awaiting a signature");
+                tracing::info!(
+                    recipient_id,
+                    "signing email skipped: no longer awaiting a signature"
+                );
                 return Ok(());
             }
             let owner = documents::user(&mut conn, document.owner_id).await?;
-            let email = messages::signing_request(mailer, config, &document, &owner, &recipient, reminder)?;
+            let email =
+                messages::signing_request(mailer, config, &document, &owner, &recipient, reminder)?;
             mailer.send(email).await?;
             if !reminder {
                 audit::log(
@@ -295,7 +299,15 @@ async fn perform(state: &AppState, job: Job) -> anyhow::Result<()> {
             };
             drop(conn);
             let pdf = state.storage.read(&signed_path).await?;
-            let email = messages::completed(mailer, config, &document, &owner, &recipients, recipient, pdf)?;
+            let email = messages::completed(
+                mailer,
+                config,
+                &document,
+                &owner,
+                &recipients,
+                recipient,
+                pdf,
+            )?;
             mailer.send(email).await?;
         }
         Job::Welcome {
@@ -303,13 +315,19 @@ async fn perform(state: &AppState, job: Job) -> anyhow::Result<()> {
             invited_by_name,
             invited_by_email,
         } => {
-            let user = sqlx::query_as::<_, User>(sql!("SELECT {USER_COLUMNS} FROM users WHERE id = $1"))
-                .bind(user_id)
-                .fetch_optional(&mut *conn)
-                .await?;
+            let user =
+                sqlx::query_as::<_, User>(sql!("SELECT {USER_COLUMNS} FROM users WHERE id = $1"))
+                    .bind(user_id)
+                    .fetch_optional(&mut *conn)
+                    .await?;
             if let Some(user) = user {
                 mailer
-                    .send(messages::welcome(mailer, &user, &invited_by_name, &invited_by_email)?)
+                    .send(messages::welcome(
+                        mailer,
+                        &user,
+                        &invited_by_name,
+                        &invited_by_email,
+                    )?)
                     .await?;
             }
         }
@@ -319,8 +337,10 @@ async fn perform(state: &AppState, job: Job) -> anyhow::Result<()> {
 }
 
 async fn find_recipient(conn: &mut PgConnection, id: i64) -> sqlx::Result<Option<Recipient>> {
-    sqlx::query_as::<_, Recipient>(sql!("SELECT {RECIPIENT_COLUMNS} FROM recipients WHERE id = $1"))
-        .bind(id)
-        .fetch_optional(conn)
-        .await
+    sqlx::query_as::<_, Recipient>(sql!(
+        "SELECT {RECIPIENT_COLUMNS} FROM recipients WHERE id = $1"
+    ))
+    .bind(id)
+    .fetch_optional(conn)
+    .await
 }

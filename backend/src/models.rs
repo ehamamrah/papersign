@@ -43,8 +43,6 @@ pub struct Document {
     pub signed_file_sha256: Option<String>,
     pub sent_at: Option<OffsetDateTime>,
     pub completed_at: Option<OffsetDateTime>,
-    pub voided_at: Option<OffsetDateTime>,
-    pub void_reason: Option<String>,
     pub created_at: OffsetDateTime,
     pub updated_at: OffsetDateTime,
 }
@@ -76,7 +74,7 @@ impl Document {
 
 pub const DOCUMENT_COLUMNS: &str = "id, owner_id, title, message, status, sequential_signing, page_count, \
      file_name, file_size, original_path, original_sha256, signed_path, signed_file_sha256, \
-     sent_at, completed_at, voided_at, void_reason, created_at, updated_at";
+     sent_at, completed_at, created_at, updated_at";
 
 #[derive(Debug, Clone, FromRow)]
 pub struct Recipient {
@@ -124,7 +122,6 @@ pub const RECIPIENT_COLUMNS: &str = "id, document_id, name, email, signing_order
 #[derive(Debug, Clone, FromRow)]
 pub struct Field {
     pub id: i64,
-    pub document_id: i64,
     pub recipient_id: i64,
     pub field_type: String,
     pub page: i32,
@@ -138,10 +135,16 @@ pub struct Field {
 }
 
 pub const FIELD_COLUMNS: &str =
-    "id, document_id, recipient_id, field_type, page, x, y, width, height, required, label, value";
+    "id, recipient_id, field_type, page, x, y, width, height, required, label, value";
 
 pub const FIELD_TYPES: [&str; 7] = [
-    "signature", "initials", "date", "text", "checkbox", "name", "email",
+    "signature",
+    "initials",
+    "date",
+    "text",
+    "checkbox",
+    "name",
+    "email",
 ];
 
 pub const DOCUMENT_STATUSES: [&str; 5] = ["draft", "sent", "completed", "declined", "voided"];

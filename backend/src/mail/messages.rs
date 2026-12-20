@@ -51,7 +51,7 @@ pub fn signing_request(
     };
     Ok(Email {
         to: mailbox(&recipient.name, &recipient.email)?,
-        from: mailer.from_on_behalf_of(&owner.name),
+        from: mailer.on_behalf_of(&owner.name),
         reply_to: Some(mailbox(&owner.name, &owner.email)?),
         subject,
         html,
@@ -82,7 +82,7 @@ pub fn cancelled(mailer: &Mailer, c: Cancellation<'_>) -> anyhow::Result<Email> 
     )?;
     Ok(Email {
         to: mailbox(c.recipient_name, c.recipient_email)?,
-        from: mailer.from_on_behalf_of(c.sender_name),
+        from: mailer.on_behalf_of(c.sender_name),
         reply_to: Some(mailbox(c.sender_name, c.sender_email)?),
         subject: format!("\"{}\" has been cancelled", c.title),
         html,
@@ -171,7 +171,10 @@ pub fn completed(
         reply_to: recipient
             .map(|_| mailbox(&owner.name, &owner.email))
             .transpose()?,
-        subject: format!("Completed: \"{}\" has been signed by everyone", document.title),
+        subject: format!(
+            "Completed: \"{}\" has been signed by everyone",
+            document.title
+        ),
         html,
         text,
         attachment: attached.then(|| (document.signed_file_name(), signed_pdf)),

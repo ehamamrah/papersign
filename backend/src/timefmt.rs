@@ -16,14 +16,18 @@ pub fn format(t: OffsetDateTime) -> String {
 pub fn human(t: OffsetDateTime) -> String {
     const HUMAN: &[FormatItem<'static>] =
         format_description!("[year]-[month]-[day] [hour]:[minute]:[second] UTC");
-    t.to_offset(UtcOffset::UTC).format(HUMAN).unwrap_or_default()
+    t.to_offset(UtcOffset::UTC)
+        .format(HUMAN)
+        .unwrap_or_default()
 }
 
 /// `Dec 20, 2026`
 pub fn short_date(t: OffsetDateTime) -> String {
     const SHORT: &[FormatItem<'static>] =
         format_description!("[month repr:short] [day padding:none], [year]");
-    t.to_offset(UtcOffset::UTC).format(SHORT).unwrap_or_default()
+    t.to_offset(UtcOffset::UTC)
+        .format(SHORT)
+        .unwrap_or_default()
 }
 
 pub fn serialize<S: Serializer>(t: &OffsetDateTime, s: S) -> Result<S::Ok, S::Error> {

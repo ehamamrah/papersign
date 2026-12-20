@@ -31,10 +31,7 @@ impl Storage {
 
     fn resolve(&self, key: &str) -> anyhow::Result<PathBuf> {
         let rel = Path::new(key);
-        if rel
-            .components()
-            .any(|c| !matches!(c, Component::Normal(_)))
-        {
+        if rel.components().any(|c| !matches!(c, Component::Normal(_))) {
             bail!("invalid storage key {key:?}");
         }
         Ok(self.root.join(rel))

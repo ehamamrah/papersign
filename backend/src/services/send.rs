@@ -2,7 +2,11 @@
 
 use sqlx::PgConnection;
 
-use crate::{jobs::{Job, JobQueue}, models::Document, services::documents};
+use crate::{
+    jobs::{Job, JobQueue},
+    models::Document,
+    services::documents,
+};
 
 /// Marks the next group of recipients `sent` and queues their emails: everyone
 /// still pending, or with sequential signing only those with the lowest

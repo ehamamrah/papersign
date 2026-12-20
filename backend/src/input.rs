@@ -30,7 +30,10 @@ impl<S: Send + Sync> FromRequest<S> for JsonObject {
             return Ok(Self(Map::new()));
         }
         if !has_json_type {
-            return Err(AppError::invalid("body", "must be sent as application/json"));
+            return Err(AppError::invalid(
+                "body",
+                "must be sent as application/json",
+            ));
         }
         match serde_json::from_slice::<Value>(&bytes) {
             Ok(Value::Object(map)) => Ok(Self(map)),
@@ -65,10 +68,6 @@ impl Errors {
             .push(message.into());
     }
 
-    pub fn has(&self, attribute: &str) -> bool {
-        self.0.contains_key(attribute)
-    }
-
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
@@ -100,14 +99,12 @@ pub fn opt_string(
     }
 }
 
-/// A string that is trimmed; absent or null become `None`.
-pub fn trimmed(map: &Map<String, Value>, key: &str, errors: &mut Errors) -> Option<String> {
-    opt_string(map, key, key, errors)
-        .flatten()
-        .map(|s| s.trim().to_string())
-}
-
-pub fn opt_bool(map: &Map<String, Value>, key: &str, attr: &str, errors: &mut Errors) -> Option<bool> {
+pub fn opt_bool(
+    map: &Map<String, Value>,
+    key: &str,
+    attr: &str,
+    errors: &mut Errors,
+) -> Option<bool> {
     match map.get(key) {
         None | Some(Value::Null) => None,
         Some(Value::Bool(b)) => Some(*b),
@@ -123,9 +120,11 @@ pub fn opt_bool(map: &Map<String, Value>, key: &str, attr: &str, errors: &mut Er
 /// An integer, also accepting integral floats and numeric strings.
 pub fn as_i64(value: &Value) -> Option<i64> {
     match value {
-        Value::Number(n) => n
-            .as_i64()
-            .or_else(|| n.as_f64().filter(|f| f.fract() == 0.0 && f.abs() < 1e15).map(|f| f as i64)),
+        Value::Number(n) => n.as_i64().or_else(|| {
+            n.as_f64()
+                .filter(|f| f.fract() == 0.0 && f.abs() < 1e15)
+                .map(|f| f as i64)
+        }),
         Value::String(s) => s.trim().parse().ok(),
         _ => None,
     }

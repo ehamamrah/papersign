@@ -103,7 +103,9 @@ pub async fn show(
 
     let (recipient, document) = load(&state, &token).await?;
     let mut conn = state.db.acquire().await?;
-    Ok(data(signing::session(&mut conn, &recipient, &document).await?))
+    Ok(data(
+        signing::session(&mut conn, &recipient, &document).await?,
+    ))
 }
 
 pub async fn file(
@@ -117,7 +119,10 @@ pub async fn file(
         return Err(AppError::not_found());
     }
     let bytes = state.storage.read(&document.original_path).await?;
-    Ok(pdf_response(bytes, content_disposition("inline", &document.file_name)))
+    Ok(pdf_response(
+        bytes,
+        content_disposition("inline", &document.file_name),
+    ))
 }
 
 pub async fn signed_file(
@@ -129,7 +134,11 @@ pub async fn signed_file(
     let (_, document) = load(&state, &token).await?;
     let path = match document.signed_path.as_deref() {
         Some(path) if document.status == "completed" && document.has_signed_file() => path,
-        _ => return Err(AppError::NotFound("The signed PDF is not available yet".into())),
+        _ => {
+            return Err(AppError::NotFound(
+                "The signed PDF is not available yet".into(),
+            ));
+        }
     };
     let bytes = state.storage.read(path).await?;
     Ok(pdf_response(
@@ -155,12 +164,13 @@ pub async fn complete(
         let mut conn = state.db.acquire().await?;
         signing::recipient_fields(&mut conn, recipient.id).await?
     };
-    let values = tokio::task::spawn_blocking(move || {
-        signing::validate_submission(&body, &own_fields)
-    })
-    .await
-    .map_err(anyhow::Error::from)?
-    .map_err(|details| AppError::validation_msg("Please complete all required fields", details))?;
+    let values =
+        tokio::task::spawn_blocking(move || signing::validate_submission(&body, &own_fields))
+            .await
+            .map_err(anyhow::Error::from)?
+            .map_err(|details| {
+                AppError::validation_msg("Please complete all required fields", details)
+            })?;
 
     // The document row lock serializes signers finishing at the same moment, so
     // exactly one of them sees "everyone has signed" and completes the document.
@@ -171,12 +181,14 @@ pub async fn complete(
     }
 
     for (field_id, value) in &values {
-        sqlx::query("UPDATE fields SET value = $2, updated_at = now() WHERE id = $1 AND recipient_id = $3")
-            .bind(field_id)
-            .bind(value)
-            .bind(recipient.id)
-            .execute(&mut *tx)
-            .await?;
+        sqlx::query(
+            "UPDATE fields SET value = $2, updated_at = now() WHERE id = $1 AND recipient_id = $3",
+        )
+        .bind(field_id)
+        .bind(value)
+        .bind(recipient.id)
+        .execute(&mut *tx)
+        .await?;
     }
     sqlx::query(
         "UPDATE recipients SET status = 'signed', signed_at = now(), signed_ip = $2,
@@ -247,7 +259,9 @@ pub async fn complete(
 
     let (recipient, document) = load(&state, &token).await?;
     let mut conn = state.db.acquire().await?;
-    Ok(data(signing::session(&mut conn, &recipient, &document).await?))
+    Ok(data(
+        signing::session(&mut conn, &recipient, &document).await?,
+    ))
 }
 
 /// The recipient refuses to sign: the whole document is declined and the owner told.
@@ -263,7 +277,9 @@ pub async fn decline(
     let mut tx = state.db.begin().await?;
     let (recipient, document) = lock(&mut tx, &recipient).await?;
     if blocked_reason(&recipient, &document).is_some() {
-        return Err(AppError::invalid_state("This document can no longer be declined"));
+        return Err(AppError::invalid_state(
+            "This document can no longer be declined",
+        ));
     }
     let mut errors = Errors::new();
     let reason = opt_string(&body, "reason", "reason", &mut errors)
@@ -317,5 +333,7 @@ pub async fn decline(
 
     let (recipient, document) = load(&state, &token).await?;
     let mut conn = state.db.acquire().await?;
-    Ok(data(signing::session(&mut conn, &recipient, &document).await?))
+    Ok(data(
+        signing::session(&mut conn, &recipient, &document).await?,
+    ))
 }

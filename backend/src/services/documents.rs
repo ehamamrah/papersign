@@ -27,7 +27,11 @@ pub async fn find_visible(db: &PgPool, user: &AuthUser, id: i64) -> AppResult<Do
 }
 
 /// Same as `find_visible`, locking the row (`FOR UPDATE`) inside a transaction.
-pub async fn lock_visible(conn: &mut PgConnection, user: &AuthUser, id: i64) -> AppResult<Document> {
+pub async fn lock_visible(
+    conn: &mut PgConnection,
+    user: &AuthUser,
+    id: i64,
+) -> AppResult<Document> {
     sqlx::query_as::<_, Document>(sql!(
         "SELECT {DOCUMENT_COLUMNS} FROM documents WHERE id = $1 AND ($2 OR owner_id = $3) FOR UPDATE"
     ))
@@ -49,10 +53,12 @@ pub async fn lock(conn: &mut PgConnection, id: i64) -> sqlx::Result<Option<Docum
 }
 
 pub async fn get(conn: &mut PgConnection, id: i64) -> sqlx::Result<Option<Document>> {
-    sqlx::query_as::<_, Document>(sql!("SELECT {DOCUMENT_COLUMNS} FROM documents WHERE id = $1"))
-        .bind(id)
-        .fetch_optional(conn)
-        .await
+    sqlx::query_as::<_, Document>(sql!(
+        "SELECT {DOCUMENT_COLUMNS} FROM documents WHERE id = $1"
+    ))
+    .bind(id)
+    .fetch_optional(conn)
+    .await
 }
 
 pub async fn recipients(conn: &mut PgConnection, document_id: i64) -> sqlx::Result<Vec<Recipient>> {
@@ -107,7 +113,9 @@ pub async fn document_json(
     config: &Config,
     document_id: i64,
 ) -> AppResult<DocumentJson> {
-    let document = get(conn, document_id).await?.ok_or_else(AppError::not_found)?;
+    let document = get(conn, document_id)
+        .await?
+        .ok_or_else(AppError::not_found)?;
     let owner = user(conn, document.owner_id).await?;
     let recipients = recipients(conn, document.id).await?;
     let fields = fields(conn, document.id).await?;

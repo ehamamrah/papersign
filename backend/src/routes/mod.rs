@@ -26,12 +26,17 @@ pub fn api() -> Router<AppState> {
         .route("/auth/me", get(auth::me))
         .route("/profile", axum::routing::patch(auth::update_profile))
         .route("/users", get(users::index).post(users::create))
-        .route("/users/{id}", axum::routing::patch(users::update).delete(users::destroy))
+        .route(
+            "/users/{id}",
+            axum::routing::patch(users::update).delete(users::destroy),
+        )
         .route(
             "/documents",
             get(documents::index)
                 .post(documents::create)
-                .layer(DefaultBodyLimit::max(documents::MAX_UPLOAD_BYTES + 1024 * 1024)),
+                .layer(DefaultBodyLimit::max(
+                    documents::MAX_UPLOAD_BYTES + 1024 * 1024,
+                )),
         )
         .route(
             "/documents/{id}",
@@ -53,7 +58,10 @@ pub fn api() -> Router<AppState> {
             "/documents/{id}/recipients/{recipient_id}/remind",
             post(recipients::remind),
         )
-        .route("/documents/{id}/fields", axum::routing::put(fields::replace))
+        .route(
+            "/documents/{id}/fields",
+            axum::routing::put(fields::replace),
+        )
         .route("/sign/{token}", get(signing::show))
         .route("/sign/{token}/file", get(signing::file))
         .route("/sign/{token}/signed_file", get(signing::signed_file))

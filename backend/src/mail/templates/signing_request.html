@@ -11,7 +11,7 @@
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 0 0;">
   <tr>
     <td style="border-left:3px solid #d1d5db;padding:4px 0 4px 14px;color:#374151;font-style:italic;">
-      {{ message | escape | replace("\n", "<br>") | safe }}
+      {{ message | nl2br }}
       <div style="font-style:normal;color:#6b7280;font-size:13px;margin-top:6px;">&mdash; {{ sender_name }}</div>
     </td>
   </tr>

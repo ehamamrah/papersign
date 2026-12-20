@@ -100,7 +100,10 @@ pub async fn replace(
         let recipient_id = match f.get("recipient_id").and_then(as_i64) {
             Some(r) if recipient_ids.contains(&r) => r,
             _ => {
-                errors.add(format!("{p}.recipient_id"), "does not belong to this document");
+                errors.add(
+                    format!("{p}.recipient_id"),
+                    "does not belong to this document",
+                );
                 0
             }
         };
@@ -130,7 +133,9 @@ pub async fn replace(
 
         let mut num = |key: &str, min_inclusive: bool| -> f64 {
             match f.get(key).and_then(as_f64) {
-                Some(v) if (min_inclusive && v >= 0.0 || !min_inclusive && v > 0.0) && v <= 1.0 => v,
+                Some(v) if (min_inclusive && v >= 0.0 || !min_inclusive && v > 0.0) && v <= 1.0 => {
+                    v
+                }
                 Some(_) if min_inclusive => {
                     errors.add(format!("{p}.{key}"), "must be between 0 and 1");
                     f64::NAN
@@ -171,7 +176,10 @@ pub async fn replace(
             Some(Value::String(s)) => {
                 let s = s.trim();
                 if s.chars().count() > 120 {
-                    errors.add(format!("{p}.label"), "is too long (maximum is 120 characters)");
+                    errors.add(
+                        format!("{p}.label"),
+                        "is too long (maximum is 120 characters)",
+                    );
                 }
                 (!s.is_empty()).then(|| s.to_string())
             }

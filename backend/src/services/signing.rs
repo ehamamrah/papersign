@@ -4,8 +4,7 @@
 use std::io::Cursor;
 
 use base64::{
-    Engine,
-    alphabet,
+    Engine, alphabet,
     engine::{DecodePaddingMode, GeneralPurpose, GeneralPurposeConfig},
 };
 use serde::Serialize;
@@ -133,7 +132,10 @@ pub async fn session(
     })
 }
 
-pub async fn recipient_fields(conn: &mut PgConnection, recipient_id: i64) -> sqlx::Result<Vec<Field>> {
+pub async fn recipient_fields(
+    conn: &mut PgConnection,
+    recipient_id: i64,
+) -> sqlx::Result<Vec<Field>> {
     sqlx::query_as::<_, Field>(sql!(
         "SELECT {} FROM fields WHERE recipient_id = $1 ORDER BY page, y, x, id",
         crate::models::FIELD_COLUMNS
@@ -187,7 +189,10 @@ fn png_value(raw: &str) -> Result<String, String> {
     if image.width() == 0 || image.height() == 0 {
         return Err("image is empty".into());
     }
-    Ok(format!("{DATA_URL_PREFIX}{}", base64::engine::general_purpose::STANDARD.encode(&bytes)))
+    Ok(format!(
+        "{DATA_URL_PREFIX}{}",
+        base64::engine::general_purpose::STANDARD.encode(&bytes)
+    ))
 }
 
 /// Validates one value for its field type; `Ok(None)` for an empty value.
@@ -257,14 +262,26 @@ pub fn validate_submission(
     let mut values: Vec<(i64, Option<String>)> = Vec::new();
     for (index, entry) in entries.iter().enumerate() {
         let Value::Object(entry) = entry else {
-            add(&mut errors, format!("fields[{index}].id"), "must be an object with id and value".into());
+            add(
+                &mut errors,
+                format!("fields[{index}].id"),
+                "must be an object with id and value".into(),
+            );
             continue;
         };
         let id = entry.get("id").and_then(crate::input::as_i64);
         let Some(field) = id.and_then(|id| own_fields.iter().find(|f| f.id == id)) else {
             match id {
-                Some(id) => add(&mut errors, format!("fields.{id}"), "is not one of your fields".into()),
-                None => add(&mut errors, format!("fields[{index}].id"), "is not one of your fields".into()),
+                Some(id) => add(
+                    &mut errors,
+                    format!("fields.{id}"),
+                    "is not one of your fields".into(),
+                ),
+                None => add(
+                    &mut errors,
+                    format!("fields[{index}].id"),
+                    "is not one of your fields".into(),
+                ),
             }
             continue;
         };

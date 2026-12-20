@@ -101,7 +101,10 @@ fn cors_layer(origins: &[String]) -> CorsLayer {
 }
 
 async fn health(State(state): State<AppState>) -> Response {
-    match sqlx::query_scalar::<_, i32>("SELECT 1").fetch_one(&state.db).await {
+    match sqlx::query_scalar::<_, i32>("SELECT 1")
+        .fetch_one(&state.db)
+        .await
+    {
         Ok(_) => Json(json!({ "status": "ok" })).into_response(),
         Err(err) => {
             tracing::warn!(error = %err, "health check: database unavailable");
