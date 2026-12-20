@@ -183,14 +183,19 @@ export function EditorView() {
 
   // ------------------------------------------------------------ save
   const stateRef = useLatest(state);
-  const save = useCallback(async (): Promise<boolean> => {
+  /** `clean`: nothing was edited while the request was in flight. */
+  type SaveResult = { ok: boolean; clean: boolean };
+  const inFlight = useRef<Promise<SaveResult> | null>(null);
+  const saveOnce = useCallback(async (): Promise<SaveResult> => {
     const submitted = stateRef.current.fields;
     setSaving(true);
     try {
       const res = await documentsApi.saveFields(docId, submitted.map(toInput));
-      dispatch({ type: "saved", fields: fromServer(res) });
+      // Edits made during the request were committed long before the response arrives.
+      const clean = stateRef.current.fields === submitted;
+      dispatch({ type: "saved", fields: fromServer(res), submitted });
       qc.setQueryData<Document>(["document", docId], (d) => (d ? { ...d, fields: res } : d));
-      return true;
+      return { ok: true, clean };
     } catch (e) {
       if (e instanceof ApiError && Object.keys(e.details).length) {
         const { byField, general } = mapFieldErrors(e.details, submitted);
@@ -204,11 +209,31 @@ export function EditorView() {
       } else {
         toast.error("Couldn't save fields", errorMessage(e));
       }
-      return false;
+      return { ok: false, clean: false };
     } finally {
       setSaving(false);
     }
   }, [docId, qc, stateRef, toast]);
+
+  /**
+   * One save at a time: a second request (Ctrl+S twice, Save then Send) waits for the running one
+   * and then saves again only if there is still something unsaved, so overlapping PUTs never race.
+   */
+  const save = useCallback(async (): Promise<boolean> => {
+    if (inFlight.current) {
+      const previous = await inFlight.current;
+      if (!previous.ok) return false;
+      if (previous.clean) return true;
+    }
+    while (inFlight.current) await inFlight.current;
+    const run = saveOnce();
+    inFlight.current = run;
+    try {
+      return (await run).ok;
+    } finally {
+      inFlight.current = null;
+    }
+  }, [saveOnce]);
 
   // ------------------------------------------------------------ keyboard
   const selectedRef = useLatest(selected);

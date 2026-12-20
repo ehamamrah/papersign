@@ -56,7 +56,8 @@ export type EditorAction =
   | { type: "duplicate"; localId: string }
   | { type: "select"; localId: string | null }
   | { type: "removeRecipient"; recipientId: number }
-  | { type: "saved"; fields: EditorField[] }
+  /** `submitted` is the exact `fields` array that was sent, to detect edits made while saving. */
+  | { type: "saved"; fields: EditorField[]; submitted: EditorField[] }
   | { type: "errors"; errors: Record<string, string[]> };
 
 export const initialEditorState: EditorState = { fields: [], selectedId: null, dirty: false, errors: {} };
@@ -115,6 +116,10 @@ export function editorReducer(state: EditorState, a: EditorAction): EditorState 
       return { ...state, fields, selectedId: sel };
     }
     case "saved": {
+      // The user changed something while the request was in flight: adopting the server's copy
+      // would silently drop that edit. Keep the local fields and stay dirty; PUT /fields replaces
+      // the whole set, so the next save reconciles ids (unsaved new fields are simply inserted).
+      if (state.fields !== a.submitted) return { ...state, dirty: true, errors: {} };
       // Keep the selection on the same field after ids are assigned (match by order).
       const idx = state.fields.findIndex((f) => f.localId === state.selectedId);
       return { fields: a.fields, selectedId: idx >= 0 ? (a.fields[idx]?.localId ?? null) : null, dirty: false, errors: {} };
