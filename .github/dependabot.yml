@@ -10,9 +10,20 @@ updates:
     schedule: { interval: weekly }
     groups:
       npm-deps: { patterns: ["*"], update-types: [minor, patch] }
+    ignore:
+      # Node types follow the Node LTS used at runtime (24); bump together with the Dockerfile.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+      # TypeScript 7 isn't supported by typescript-eslint yet (breaks `npm run build`).
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
   - package-ecosystem: docker
     directories: [/backend, /frontend, /proxy]
     schedule: { interval: weekly }
+    ignore:
+      # Stay on Node LTS (even majors); odd majors are short-lived current releases.
+      - dependency-name: node
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
