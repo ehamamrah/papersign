@@ -70,3 +70,22 @@ src/
 8. Team admin.
 9. Polish + responsive pass (360 / 768 / 1280) + branding (logo SVG, favicon, metadata).
 10. Dockerfile (standalone) + README; `npm run build` clean.
+
+## Deviations
+
+- **Tailwind via `@tailwindcss/turbopack`** instead of `@tailwindcss/postcss`: that is what
+  `create-next-app` for Next.js 16.5 generates (a Turbopack CSS loader, no PostCSS config). Same Tailwind v4.
+- **Cache Components + Partial Prefetching on** (the 16.5 scaffold default). Every route is
+  client-rendered behind Suspense boundaries. The auth-gated segments and the signing page export
+  `instant = false`, because the gate deliberately withholds the page until the session (in localStorage)
+  is known.
+- **Single `(app)` route group.** The editor lives at `(app)/documents/[id]/edit`, and `AppShell`
+  renders it full screen (no sidebar) instead of using a separate layout group.
+- **`npm run build` runs ESLint first** (`eslint --max-warnings=0 && next build`), because Next 16 no
+  longer lints during `next build`.
+- **The pdf.js worker** is bundled as an asset via `new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url)`
+  instead of being copied into `public/`.
+- **Mock data** lives in `localStorage` (not sessionStorage), so signing links opened in a new tab see
+  the same state during development.
+- **Shared PDF component:** `PdfPages` (stacked pages with an overlay render-prop) replaces the planned
+  `PdfDocument`. Zoom is owned by the editor toolbar.
