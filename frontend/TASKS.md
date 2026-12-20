@@ -60,10 +60,10 @@ step and push after each phase (see AGENT.md "Git").
 - [x] List, add (role, welcome email), edit, delete with confirm; admin only
 
 ## 9. Polish
-- [ ] Toasts on mutations, friendly errors from `error.message`
-- [ ] Skeletons, empty states, not-found page
-- [ ] Logo SVG, favicon, page metadata/titles
-- [ ] Responsive pass 360 / 768 / 1280 (screenshots with headless Chrome via npx one-offs, viewed with the Read tool)
+- [x] Toasts on mutations, friendly errors from `error.message`
+- [x] Skeletons, empty states, not-found page
+- [x] Logo SVG, favicon, page metadata/titles
+- [x] Responsive pass 360 / 768 / 1280 (screenshots with headless Chrome via npx one-offs, viewed with the Read tool)
 
 ## 10. Ship
 - [ ] `Dockerfile` (standalone output, non-root, port 3000), `.dockerignore`
