@@ -23,9 +23,12 @@ export function destroyPdf(doc: PDFDocumentProxy | null | undefined) {
   tasks.delete(doc)
 }
 
-/** Page size in PDF points at scale 1, rotation 0 (the coordinate box of the contract). */
+/**
+ * Page size in PDF points at scale 1. Per contract CR-001 the coordinate box is the page
+ * as displayed: pdf.js's default viewport, which applies the page's own /Rotate.
+ */
 export function pageSize(page: PDFPageProxy): { width: number; height: number } {
-  const vp = page.getViewport({ scale: 1, rotation: 0 })
+  const vp = page.getViewport({ scale: 1 })
   return { width: vp.width, height: vp.height }
 }
 
@@ -34,13 +37,13 @@ export function pageSize(page: PDFPageProxy): { width: number; height: number } 
  * at the device pixel ratio for crisp text. Returns the render task (cancellable).
  */
 export function renderPage(page: PDFPageProxy, canvas: HTMLCanvasElement, cssWidth: number): RenderTask {
-  const base = page.getViewport({ scale: 1, rotation: 0 })
+  const base = page.getViewport({ scale: 1 })
   const dpr = Math.min(window.devicePixelRatio || 1, 3)
   const scale = (cssWidth / base.width) * dpr
   // Cap the backing store to keep memory sane on huge pages.
   const maxPixels = 16_000_000
   const s = Math.min(scale, Math.sqrt(maxPixels / (base.width * base.height)))
-  const viewport = page.getViewport({ scale: s, rotation: 0 })
+  const viewport = page.getViewport({ scale: s })
   canvas.width = Math.floor(viewport.width)
   canvas.height = Math.floor(viewport.height)
   canvas.style.width = `${cssWidth}px`
