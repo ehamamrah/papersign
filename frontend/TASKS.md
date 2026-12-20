@@ -46,15 +46,15 @@ step and push after each phase (see AGENT.md "Git").
 - [x] Light polling while `sent` or completed without signed file
 
 ## 7. Signing (public, mobile-first)
-- [ ] States: loading, cannot sign (each reason), signing, done, declined
-- [ ] Fit-to-width pages, re-render on resize
-- [ ] Field overlays per type; phones: small text/date fields open a bottom sheet (≥ 16px inputs)
-- [ ] SignatureSheet: Draw + Type tabs, adopt & reuse
-- [ ] Progress header + Next navigation + highlight
-- [ ] Consent + Finish, CR-002 error mapping to fields
-- [ ] Decline with reason
-- [ ] Done screen + signed PDF download when available
-- [ ] Verify at 360px: no horizontal scroll, ≥ 44px targets
+- [x] States: loading, cannot sign (each reason), signing, done, declined
+- [x] Fit-to-width pages, re-render on resize
+- [x] Field overlays per type; phones: small text/date fields open a bottom sheet (≥ 16px inputs)
+- [x] SignatureSheet: Draw + Type tabs, adopt & reuse
+- [x] Progress header + Next navigation + highlight
+- [x] Consent + Finish, CR-002 error mapping to fields
+- [x] Decline with reason
+- [x] Done screen + signed PDF download when available
+- [x] Verify at 360px: no horizontal scroll, ≥ 44px targets
 
 ## 8. Team
 - [ ] List, add (role, welcome email), edit, delete with confirm; admin only
