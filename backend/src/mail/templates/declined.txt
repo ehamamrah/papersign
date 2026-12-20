@@ -1,0 +1,12 @@
+{% extends "layout.txt" %}
+{% block content %}Hi {{ owner_name }},
+
+{{ recipient_name }} ({{ recipient_email }}) declined to sign:
+
+  {{ title }}
+{% if reason %}
+Reason: {{ reason }}
+{% endif %}
+The document has been marked as declined and the remaining signing links no longer work. You can upload a corrected version and send it again.
+
+Open PaperSign: {{ app_url }}{% endblock %}

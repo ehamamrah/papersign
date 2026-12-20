@@ -15,9 +15,11 @@ mod db;
 mod error;
 mod input;
 mod jobs;
+mod mail;
 mod models;
 mod ratelimit;
 mod routes;
+mod services;
 mod state;
 mod storage;
 mod timefmt;
@@ -40,12 +42,14 @@ async fn main() -> anyhow::Result<()> {
     tracing::info!("database ready, migrations applied");
     let storage = Storage::new(config.storage_dir.clone()).await?;
 
+    let mailer = mail::Mailer::new(&config)?;
     let state = AppState {
         db,
         config: Arc::new(config),
         storage,
         limiter: Arc::new(RateLimiter::default()),
         jobs: JobQueue::default(),
+        mailer: Arc::new(mailer),
     };
 
     let (shutdown_tx, shutdown_rx) = watch::channel(false);

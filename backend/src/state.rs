@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use sqlx::PgPool;
 
-use crate::{config::Config, jobs::JobQueue, ratelimit::RateLimiter, storage::Storage};
+use crate::{config::Config, jobs::JobQueue, mail::Mailer, ratelimit::RateLimiter, storage::Storage};
 
 #[derive(Clone)]
 pub struct AppState {
@@ -11,4 +11,5 @@ pub struct AppState {
     pub storage: Storage,
     pub limiter: Arc<RateLimiter>,
     pub jobs: JobQueue,
+    pub mailer: Arc<Mailer>,
 }

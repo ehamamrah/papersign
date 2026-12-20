@@ -1,0 +1,5 @@
+{% block content %}{% endblock %}
+
+--
+Sent by PaperSign ({{ app_url }}).
+Do not forward emails that contain a signing link: anyone with the link can sign in your name.

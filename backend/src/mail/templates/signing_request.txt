@@ -1,0 +1,15 @@
+{% extends "layout.txt" %}
+{% block content %}Hi {{ recipient_name }},
+
+{% if reminder -%}
+This is a friendly reminder that {{ sender_name }} is waiting for your signature on:
+{%- else -%}
+{{ sender_name }} ({{ sender_email }}) has sent you a document to review and sign:
+{%- endif %}
+
+  {{ title }}
+{% if message %}
+Message from {{ sender_name }}:
+{{ message }}
+{% endif %}
+Review and sign: {{ signing_url }}{% endblock %}

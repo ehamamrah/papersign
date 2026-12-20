@@ -9,22 +9,57 @@ use std::{sync::Arc, time::Duration};
 
 use anyhow::Context;
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 use sqlx::{FromRow, PgConnection};
 use tokio::sync::{Notify, watch};
 
-use crate::state::AppState;
+use crate::{
+    mail::messages,
+    models::{RECIPIENT_COLUMNS, Recipient, USER_COLUMNS, User},
+    services::{
+        audit::{self, Actor},
+        documents,
+    },
+    state::AppState,
+};
 
 /// A job's kind and payload, stored as JSON.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Job {
-    Placeholder,
+    /// Signing link to a recipient (initial request or reminder).
+    SigningRequest { recipient_id: i64, reminder: bool },
+    /// Tells a recipient a voided document no longer needs their signature.
+    SigningCancelled {
+        recipient_name: String,
+        recipient_email: String,
+        title: String,
+        sender_name: String,
+        sender_email: String,
+        reason: Option<String>,
+    },
+    /// Tells the owner a recipient declined.
+    RecipientDeclined { recipient_id: i64 },
+    /// Completion email with the signed PDF, to the owner (`None`) or a signer.
+    DocumentCompleted {
+        document_id: i64,
+        recipient_id: Option<i64>,
+    },
+    Welcome {
+        user_id: i64,
+        invited_by_name: String,
+        invited_by_email: String,
+    },
 }
 
 impl Job {
     fn kind(&self) -> &'static str {
         match self {
-            Job::Placeholder => "placeholder",
+            Job::SigningRequest { .. } => "signing_request",
+            Job::SigningCancelled { .. } => "signing_cancelled",
+            Job::RecipientDeclined { .. } => "recipient_declined",
+            Job::DocumentCompleted { .. } => "document_completed",
+            Job::Welcome { .. } => "welcome",
         }
     }
 
@@ -156,8 +191,126 @@ async fn run_one(state: &AppState, job: ClaimedJob) {
     }
 }
 
-async fn perform(_state: &AppState, job: Job) -> anyhow::Result<()> {
+async fn perform(state: &AppState, job: Job) -> anyhow::Result<()> {
+    let mailer = &state.mailer;
+    let config = &state.config;
+    let mut conn = state.db.acquire().await?;
     match job {
-        Job::Placeholder => Ok(()),
+        Job::SigningRequest {
+            recipient_id,
+            reminder,
+        } => {
+            let Some(recipient) = find_recipient(&mut conn, recipient_id).await? else {
+                return Ok(()); // document deleted meanwhile
+            };
+            let document = documents::get(&mut conn, recipient.document_id)
+                .await?
+                .context("document vanished")?;
+            if document.status != "sent" || !recipient.awaiting_signature() {
+                tracing::info!(recipient_id, "signing email skipped: no longer awaiting a signature");
+                return Ok(());
+            }
+            let owner = documents::user(&mut conn, document.owner_id).await?;
+            let email = messages::signing_request(mailer, config, &document, &owner, &recipient, reminder)?;
+            mailer.send(email).await?;
+            if !reminder {
+                audit::log(
+                    &mut conn,
+                    audit::Event {
+                        document_id: document.id,
+                        action: "email_sent",
+                        actor: &Actor::system(),
+                        recipient_id: Some(recipient.id),
+                        client: None,
+                        metadata: json!({
+                            "kind": "signing_request",
+                            "recipient_name": recipient.name,
+                            "recipient_email": recipient.email,
+                        }),
+                    },
+                )
+                .await?;
+            }
+        }
+        Job::SigningCancelled {
+            recipient_name,
+            recipient_email,
+            title,
+            sender_name,
+            sender_email,
+            reason,
+        } => {
+            let email = messages::cancelled(
+                mailer,
+                messages::Cancellation {
+                    recipient_name: &recipient_name,
+                    recipient_email: &recipient_email,
+                    title: &title,
+                    sender_name: &sender_name,
+                    sender_email: &sender_email,
+                    reason: reason.as_deref(),
+                },
+            )?;
+            mailer.send(email).await?;
+        }
+        Job::RecipientDeclined { recipient_id } => {
+            let Some(recipient) = find_recipient(&mut conn, recipient_id).await? else {
+                return Ok(());
+            };
+            let document = documents::get(&mut conn, recipient.document_id)
+                .await?
+                .context("document vanished")?;
+            let owner = documents::user(&mut conn, document.owner_id).await?;
+            mailer
+                .send(messages::declined(mailer, &document, &owner, &recipient)?)
+                .await?;
+        }
+        Job::DocumentCompleted {
+            document_id,
+            recipient_id,
+        } => {
+            let Some(document) = documents::get(&mut conn, document_id).await? else {
+                return Ok(());
+            };
+            let Some(signed_path) = document.signed_path.clone() else {
+                anyhow::bail!("signed PDF not generated yet");
+            };
+            let owner = documents::user(&mut conn, document.owner_id).await?;
+            let recipients = documents::recipients(&mut conn, document.id).await?;
+            let recipient = match recipient_id {
+                Some(id) => match recipients.iter().find(|r| r.id == id) {
+                    Some(r) => Some(r),
+                    None => return Ok(()),
+                },
+                None => None,
+            };
+            drop(conn);
+            let pdf = state.storage.read(&signed_path).await?;
+            let email = messages::completed(mailer, config, &document, &owner, &recipients, recipient, pdf)?;
+            mailer.send(email).await?;
+        }
+        Job::Welcome {
+            user_id,
+            invited_by_name,
+            invited_by_email,
+        } => {
+            let user = sqlx::query_as::<_, User>(sql!("SELECT {USER_COLUMNS} FROM users WHERE id = $1"))
+                .bind(user_id)
+                .fetch_optional(&mut *conn)
+                .await?;
+            if let Some(user) = user {
+                mailer
+                    .send(messages::welcome(mailer, &user, &invited_by_name, &invited_by_email)?)
+                    .await?;
+            }
+        }
     }
+    Ok(())
+}
+
+async fn find_recipient(conn: &mut PgConnection, id: i64) -> sqlx::Result<Option<Recipient>> {
+    sqlx::query_as::<_, Recipient>(sql!("SELECT {RECIPIENT_COLUMNS} FROM recipients WHERE id = $1"))
+        .bind(id)
+        .fetch_optional(conn)
+        .await
 }

@@ -1,0 +1,19 @@
+{% extends "layout.html" %}
+{% block content %}
+<p style="margin:0 0 12px 0;">Hi {{ owner_name }},</p>
+<p style="margin:0 0 12px 0;"><strong>{{ recipient_name }}</strong> ({{ recipient_email }}) declined to sign:</p>
+<p style="margin:0 0 16px 0;font-size:18px;font-weight:600;color:#111827;">{{ title }}</p>
+{% if reason %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px 0;">
+  <tr><td style="border-left:3px solid #f59e0b;padding:4px 0 4px 14px;color:#374151;font-style:italic;">{{ reason }}</td></tr>
+</table>
+{% endif %}
+<p style="margin:0;">The document has been marked as declined and the remaining signing links no longer work. You can upload a corrected version and send it again.</p>
+<table role="presentation" class="button" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 0 0;">
+  <tr>
+    <td align="center" bgcolor="#2b59c3" style="border-radius:8px;">
+      <a href="{{ app_url }}" target="_blank" style="display:inline-block;padding:14px 32px;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px;">Open PaperSign</a>
+    </td>
+  </tr>
+</table>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "layout.txt" %}
+{% block content %}Hi {{ name }},
+
+Everyone has signed. "{{ title }}" is complete.
+
+{% for signer in signers -%}
+- {{ signer.name }} <{{ signer.email }}>, signed {{ signer.signed_on }}
+{% endfor %}
+{% if attached -%}
+The signed PDF, including its audit certificate, is attached to this email.
+{%- else -%}
+The signed PDF is too large to attach. Download it from PaperSign instead.
+{%- endif %}
+
+{{ link_label }}: {{ link }}
+
+SHA-256 of the signed PDF: {{ sha256 }}{% endblock %}

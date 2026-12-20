@@ -1,0 +1,10 @@
+{% extends "layout.html" %}
+{% block content %}
+<p style="margin:0 0 12px 0;">Hi {{ recipient_name }},</p>
+<p style="margin:0 0 12px 0;"><strong>{{ sender_name }}</strong> has cancelled the signing request for:</p>
+<p style="margin:0 0 16px 0;font-size:18px;font-weight:600;color:#111827;">{{ title }}</p>
+{% if reason %}
+<p style="margin:0 0 12px 0;">Reason given: <em>{{ reason }}</em></p>
+{% endif %}
+<p style="margin:0;">The signing link you received no longer works and there is nothing more you need to do. If you have questions, reply to this email to reach {{ sender_name }}.</p>
+{% endblock %}

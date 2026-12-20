@@ -1,0 +1,8 @@
+{% extends "layout.txt" %}
+{% block content %}Hi {{ name }},
+
+{{ invited_by }} created a PaperSign account for you. You can now upload documents and send them out for signature.
+
+Sign in with your email address, {{ email }}. For security, your password is not included in this email: {{ invited_by }} will share it with you, and you can change it from your profile after signing in.
+
+Sign in to PaperSign: {{ app_url }}{% endblock %}
