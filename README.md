@@ -1,6 +1,6 @@
 # PaperSign
 
-A self-hosted, open-source alternative to DocuSign.
+A self-hosted, open-source document signing platform.
 
 Upload a PDF, place signature, date, text and checkbox fields with a visual
 drag-and-drop editor, and send it to one or more people to sign from any device.

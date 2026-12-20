@@ -35,7 +35,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             Get documents signed, on your own servers.
           </h2>
           <p className="mt-3 text-[15px] leading-relaxed text-indigo-100/80">
-            PaperSign is an open-source, self-hosted alternative to DocuSign for teams that want to keep their
+            PaperSign is an open-source, self-hosted document signing platform for teams that want to keep their
             paperwork private.
           </p>
           <ul className="mt-8 space-y-3">
