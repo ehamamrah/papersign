@@ -15,6 +15,8 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    security_opt:
+      - no-new-privileges:true
 
   backend:
     build: ./backend
@@ -35,8 +37,16 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_SECURITY: ${SMTP_SECURITY:-none}
       RUST_LOG: ${RUST_LOG:-info}
+      DATABASE_MAX_CONNECTIONS: ${DATABASE_MAX_CONNECTIONS:-20}
+      JOB_CONCURRENCY: ${JOB_CONCURRENCY:-4}
     volumes:
       - storage:/data
+    # The binary only writes to /data: everything else is read-only.
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
 
   frontend:
     build: ./frontend
@@ -45,6 +55,8 @@ services:
       NODE_ENV: production
       PORT: "3000"
       HOSTNAME: 0.0.0.0
+    security_opt:
+      - no-new-privileges:true
 
   proxy:
     build: ./proxy
@@ -54,6 +66,8 @@ services:
       - frontend
     ports:
       - "${HTTP_PORT:-8080}:80"
+    security_opt:
+      - no-new-privileges:true
 
   # Local mail catcher (UI on http://localhost:8025). Enable with:
   #   docker compose --profile mail up -d
