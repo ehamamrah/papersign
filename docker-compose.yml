@@ -7,11 +7,11 @@ services:
     environment:
       POSTGRES_USER: papersign
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
-      POSTGRES_DB: papersign_production
+      POSTGRES_DB: papersign
     volumes:
       - db_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U papersign -d papersign_production"]
+      test: ["CMD-SHELL", "pg_isready -U papersign -d papersign"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -23,36 +23,41 @@ services:
       db:
         condition: service_healthy
     environment:
-      RAILS_ENV: production
-      SECRET_KEY_BASE: ${SECRET_KEY_BASE:?set SECRET_KEY_BASE in .env}
-      DATABASE_URL: postgres://papersign:${POSTGRES_PASSWORD}@db:5432/papersign_production
+      DATABASE_URL: postgres://papersign:${POSTGRES_PASSWORD}@db:5432/papersign
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
       APP_URL: ${APP_URL:-http://localhost:8080}
+      BIND_ADDR: 0.0.0.0:8000
+      STORAGE_DIR: /data
       MAIL_FROM: ${MAIL_FROM:-PaperSign <no-reply@localhost>}
-      SMTP_ADDRESS: ${SMTP_ADDRESS:-mailpit}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
       SMTP_PORT: ${SMTP_PORT:-1025}
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      SMTP_DOMAIN: ${SMTP_DOMAIN:-localhost}
-      SMTP_AUTHENTICATION: ${SMTP_AUTHENTICATION:-}
-      SMTP_ENABLE_STARTTLS: ${SMTP_ENABLE_STARTTLS:-false}
-      SOLID_QUEUE_IN_PUMA: "true"
-      RAILS_LOG_TO_STDOUT: "true"
+      SMTP_SECURITY: ${SMTP_SECURITY:-none}
+      RUST_LOG: ${RUST_LOG:-info}
     volumes:
-      - storage:/rails/storage
+      - storage:/data
 
   frontend:
     build: ./frontend
     restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+
+  proxy:
+    build: ./proxy
+    restart: unless-stopped
     depends_on:
       - backend
-    environment:
-      BACKEND_URL: http://backend:3000
+      - frontend
     ports:
       - "${HTTP_PORT:-8080}:80"
 
   # Local mail catcher (UI on http://localhost:8025). Enable with:
   #   docker compose --profile mail up -d
-  # In production, remove it and point SMTP_* at a real provider.
+  # In production, drop it and point SMTP_* at a real provider.
   mailpit:
     image: axllent/mailpit:latest
     profiles: ["mail"]
