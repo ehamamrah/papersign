@@ -345,10 +345,6 @@ Electronic signatures are legally recognized in many jurisdictions (e.g. ESIGN/U
 eIDAS "simple electronic signatures" in the EU), but requirements vary by country and document
 type. PaperSign is provided as-is, without warranty. Check what applies to your use case.
 
-## Star history
-
-[![Star history chart](https://api.star-history.com/svg?repos=ehamamrah/papersign&type=Date)](https://star-history.com/#ehamamrah/papersign&Date)
-
 ## License
 
 [MIT](LICENSE). Use it, modify it and self-host it, commercially or not.
