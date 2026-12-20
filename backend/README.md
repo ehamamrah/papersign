@@ -55,6 +55,8 @@ See `../docker-compose.yml` for the full stack (db, backend, frontend, nginx pro
 | `SMTP_SECURITY` | `none` | `none`, `starttls` or `tls` |
 | `RUST_LOG` | `info` | `tracing` filter, e.g. `info,sqlx=warn` |
 | `RUST_LOG_FORMAT` | `json` in release builds | `json` or `text` |
+| `DATABASE_MAX_CONNECTIONS` | `20` | PostgreSQL pool size (2–500). Must be greater than `JOB_CONCURRENCY` |
+| `JOB_CONCURRENCY` | `4` | Background jobs (emails, PDF builds) run at the same time (1–64) |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:3000` in debug builds, none in release | Comma-separated |
 
 ## Architecture
@@ -68,8 +70,8 @@ src/
   input.rs           JSON body extractor + per-attribute validation helpers
   auth.rs            bearer sessions (sha256 digests stored), AuthUser / AdminUser extractors
   crypto.rs          random tokens, HMAC signing tokens, Argon2id passwords
-  client.rs          client IP (X-Real-IP / right-most X-Forwarded-For from the proxy) + user agent
-  ratelimit.rs       in-memory fixed-window limiter (login, setup, /api/sign/*)
+  client.rs          client IP (forwarding headers trusted only from private/loopback peers) + user agent
+  ratelimit.rs       in-memory fixed-window limiter (login, setup, /api/sign/*, reminders, uploads)
   models.rs          rows and their contract JSON shapes
   routes/            setup, auth, users, documents, recipients, fields, signing
   services/          audit log, document loading/visibility, send, signing rules, finalize
@@ -91,12 +93,37 @@ fonts/               DejaVu Sans (Bitstream Vera license), embedded into the bin
   owner's `signing_url` can be recomputed whenever it is needed.
 - Uploads are checked for PDF magic bytes, parsed, required to have pages, and limited to 20 MB.
 - Signature images must be decodable PNGs of at most 2 MB and 5000×5000 px.
+- Rate limits (per backend instance, in memory): login 10 per 3 min per IP and 20 per hour per
+  email; setup 10 per min per IP; signing pages 120 per min per IP (15 writes); reminders 3 per
+  hour per recipient; uploads 60 per hour per user.
+- Team changes that could remove an administrator lock all admin rows first, so two admins
+  demoting or deleting each other at the same moment can't leave the instance without one.
+- Every response defaults to `Cache-Control: no-store`, `X-Content-Type-Options: nosniff` and
+  `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`.
+- `X-Real-IP` / `X-Forwarded-For` are only trusted when the TCP peer is a private or loopback
+  address (the proxy). Clients that reach the backend directly are identified by their socket
+  address, so they can't spoof an IP to dodge rate limits or forge the audit trail.
+- Argon2 runs on the blocking pool with at most one hash per CPU core at a time, so a burst of
+  logins can't exhaust memory.
+
+**Performance.**
+- No N+1 queries: list pages load owners and recipients with one `= ANY($1)` query each, and
+  multi-row writes (`PUT /fields`, signing values, recipient notifications, job batches) use a
+  single `UNNEST` statement.
+- `GET /documents` builds its `WHERE` clause per request instead of using catch-all predicates
+  like `($1 OR owner_id = $2)`, so the owner, status and trigram indexes stay usable. Its count,
+  total and page queries run concurrently.
+- Search (`q`) uses `pg_trgm` GIN indexes on document titles and recipient names and emails.
+- PDFs are streamed from disk in 64 KiB chunks. The nginx proxy doesn't buffer them.
 
 **Jobs.** Emails and signed-PDF generation are rows in the `jobs` table. Each job is inserted
 in the same transaction as the state change that causes it, so nothing is lost on a crash.
-The worker claims jobs with `FOR UPDATE SKIP LOCKED` and retries failures with exponential
-backoff: 8 attempts for emails, 5 for finalization. A lock older than 15 minutes counts as
-stale and the job is picked up again.
+The worker claims jobs with `FOR UPDATE SKIP LOCKED` and runs up to `JOB_CONCURRENCY` at once,
+so a slow SMTP server or a large PDF doesn't hold up other emails. Failures are retried with
+exponential backoff: 8 attempts for emails, 5 for finalization. A lock older than 15 minutes
+counts as stale and the job is picked up again. On shutdown the worker stops claiming and
+lets running jobs finish. An hourly maintenance task deletes expired sessions, jobs finished
+more than 14 days ago and jobs that failed more than 90 days ago.
 
 **Signing.** `POST /sign/:token/complete` validates the submission first, then locks the
 document row (`SELECT … FOR UPDATE`) while it records the values. This serializes signers
