@@ -56,7 +56,13 @@ export function FieldBox({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<DragState | null>(null);
-  const [live, setLive] = useState<Box | null>(null);
+  const [live, setLiveState] = useState<Box | null>(null);
+  // Latest live box, readable synchronously on pointerup (state may lag behind fast pointer moves).
+  const liveRef = useRef<Box | null>(null);
+  const setLive = (b: Box | null) => {
+    liveRef.current = b;
+    setLiveState(b);
+  };
 
   const box: Box = live ?? { x: field.x, y: field.y, width: field.width, height: field.height };
   const hPx = box.height * pageHeightPx;
@@ -105,7 +111,7 @@ export function FieldBox({
     const d = drag.current;
     if (!d || e.pointerId !== d.pointerId) return;
     drag.current = null;
-    const final = live;
+    const final = liveRef.current;
     setLive(null);
     if (!d.moved || !final) return;
     if (d.mode === "move") {
@@ -163,10 +169,10 @@ export function FieldBox({
         )}
       </div>
 
-      {selected && !live ? (
+      {selected ? (
         <>
           <div
-            className="absolute -top-10 right-0 flex items-center gap-0.5 rounded-lg border border-slate-200 bg-white p-0.5 shadow-raised"
+            className={cn("absolute -top-10 right-0 flex items-center gap-0.5 rounded-lg border border-slate-200 bg-white p-0.5 shadow-raised", live && "invisible")}
             onPointerDown={(e) => e.stopPropagation()}
           >
             <button
