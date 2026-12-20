@@ -81,6 +81,8 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [drawer, setDrawer] = useState(false);
   const pathname = usePathname();
+  // The field editor is a full-screen workspace with its own toolbar.
+  const bare = /^\/documents\/[^/]+\/edit\/?$/.test(pathname);
 
   useEffect(() => {
     if (!drawer) return;
@@ -92,6 +94,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       document.body.style.overflow = "";
     };
   }, [drawer]);
+
+  if (bare) return <>{children}</>;
 
   return (
     <div className="min-h-dvh lg:pl-64">
