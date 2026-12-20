@@ -39,11 +39,11 @@ step and push after each phase (see AGENT.md "Git").
 - [x] SendDialog: message, sequential toggle, summary, `not_ready` details, success → detail page
 
 ## 6. Document detail
-- [ ] Header + actions: Download signed, Void, Delete, Edit (by status)
-- [ ] Recipients with status timeline, copy signing link, remind
-- [ ] Read-only preview with submitted values/signature images
-- [ ] Audit trail
-- [ ] Light polling while `sent` or completed without signed file
+- [x] Header + actions: Download signed, Void, Delete, Edit (by status)
+- [x] Recipients with status timeline, copy signing link, remind
+- [x] Read-only preview with submitted values/signature images
+- [x] Audit trail
+- [x] Light polling while `sent` or completed without signed file
 
 ## 7. Signing (public, mobile-first)
 - [ ] States: loading, cannot sign (each reason), signing, done, declined
