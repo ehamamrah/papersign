@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: PaperSign API
-  version: 1.0.0
+  version: 1.1.0
   description: |
     Contract between the PaperSign backend (Rails) and frontend (Vue).
     This file is the single source of truth. See contracts/README.md for
@@ -710,7 +710,10 @@ components:
               type: object
               description: |
                 For validation_failed / not_ready: map of attribute → array of messages,
-                e.g. {"email": ["has already been taken"]}
+                e.g. {"email": ["has already been taken"]}.
+                Per-field keys: PUT /documents/{id}/fields uses "fields[<index>].<attribute>"
+                (0-based index into the submitted array); POST /sign/{token}/complete uses
+                "fields.<field id>" (plus "consent").
               additionalProperties:
                 type: array
                 items: { type: string }
