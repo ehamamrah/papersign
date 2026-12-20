@@ -1,0 +1,50 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug! **Security issues:** please don't file them here.
+        See [SECURITY.md](https://github.com/ehamamrah/papersign/blob/main/SECURITY.md) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Upload a PDF with…
+        2. Add a recipient…
+        3. …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit
+      placeholder: v0.1.0 or the output of `git rev-parse --short HEAD`
+  - type: dropdown
+    id: deploy
+    attributes:
+      label: How do you run PaperSign?
+      options:
+        - Docker Compose (bundled)
+        - Docker images behind my own proxy
+        - From source (cargo run / npm run dev)
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant output of `docker compose logs backend` (signing tokens are already redacted).
+      render: shell
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device (for UI bugs)
+      placeholder: Safari 19 on iPhone 16
