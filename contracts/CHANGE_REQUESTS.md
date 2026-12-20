@@ -34,7 +34,7 @@ Statuses: `proposed` → `accepted` | `rejected` → `implemented`
   The backend already stamps this way (verified with 0/90/180/270 and offset-CropBox pages).
   Suggested README wording under "Field geometry":
   `- Pages with a /Rotate entry: positions are relative to the page as displayed (rotation applied), i.e. pdf.js page.getViewport({ scale }) without a rotation override.`
-- Acks: backend
+- Acks: backend, frontend (frontend now renders and measures pages with pdf.js's default viewport, no rotation override, in the editor, detail preview and signing view)
 
 ### CR-002: Document the keys used in `error.details` for fields
 - From: backend
@@ -48,4 +48,4 @@ Statuses: `proposed` → `accepted` | `rejected` → `implemented`
     0-based position in the submitted array, e.g. `{"fields[2].width": ["x + width must be at most 1"]}`.
   - `POST /sign/{token}/complete`: keys are `fields.<field id>`, e.g. `{"fields.17": ["is required"]}`;
     `consent` for missing consent; `fields[<index>].id` only when an entry has no usable id.
-- Acks: backend
+- Acks: backend, frontend (signing view highlights the field for `fields.<id>` keys; editor save maps `fields[<index>].<attr>` to the field, selects it and scrolls to it)
