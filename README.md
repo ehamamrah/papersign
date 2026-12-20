@@ -1,33 +1,63 @@
+<div align="center">
+
+<img src="docs/images/logo.svg" alt="PaperSign logo" width="88" height="88">
+
 # PaperSign
 
-**Self-hosted, open-source document signing.**
+### Self-hosted, open-source document signing
 
-Upload a PDF and drag signature, date, text and checkbox fields onto it. Send it to one or
-more people, who can sign from any device. PaperSign emails the invitations and records every
-step in an audit trail. It stores the final signed PDF with an audit certificate appended and
-a SHA-256 fingerprint. Your documents stay on your own server.
+Upload a PDF, drag fields onto it, send it, and get it signed from any device.<br>
+Your documents stay on **your** server, with no per-envelope fees and no vendor lock-in.
 
+[![CI](https://github.com/ehamamrah/papersign/actions/workflows/ci.yml/badge.svg)](https://github.com/ehamamrah/papersign/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Backend: Rust](https://img.shields.io/badge/backend-Rust%20%C2%B7%20Axum-orange)
-![Frontend: Next.js](https://img.shields.io/badge/frontend-Next.js%20%C2%B7%20React-black)
-![Database: PostgreSQL](https://img.shields.io/badge/database-PostgreSQL%2017-336791)
+[![GitHub stars](https://img.shields.io/github/stars/ehamamrah/papersign?style=flat&logo=github)](https://github.com/ehamamrah/papersign/stargazers)
+[![Last commit](https://img.shields.io/github/last-commit/ehamamrah/papersign)](https://github.com/ehamamrah/papersign/commits/main)
+<br>
+![Rust](https://img.shields.io/badge/Rust-Axum-orange?logo=rust)
+![Next.js](https://img.shields.io/badge/Next.js-React%2019-black?logo=nextdotjs)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-336791?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+
+[**Quick start**](#quick-start-docker) · [**Screenshots**](#screenshots) · [**Features**](#features) · [**Self-hosting guide**](#production-deployment) · [**Contributing**](CONTRIBUTING.md)
+
+<img src="docs/images/dashboard.png" alt="PaperSign dashboard listing documents by status" width="900">
+
+</div>
+
+> ⭐ **If PaperSign is useful to you, please star the repo.** It's the best way to help other
+> people find it, and it tells us what to keep building.
 
 ---
 
-## Contents
+## Why PaperSign?
 
-- [Features](#features)
-- [Quick start](#quick-start-docker)
-- [Configuration](#configuration)
-- [Production deployment](#production-deployment)
-- [Architecture](#architecture)
-- [Security model](#security-model)
-- [Performance and scaling](#performance-and-scaling)
-- [Operations](#operations-backups-upgrades-logs)
-- [Local development](#local-development)
-- [Troubleshooting](#troubleshooting)
-- [Known limitations](#known-limitations)
-- [Legal note](#legal-note) · [License](#license)
+Hosted e-signature services charge per user or per envelope and keep your contracts on their
+servers. PaperSign is a small, fast, self-hosted alternative for teams that want control:
+
+| | Typical hosted e-signature service | **PaperSign** |
+|---|---|---|
+| Where your documents live | Vendor's cloud | **Your server** |
+| Pricing | Per user / per envelope | **Free (MIT)** |
+| Signers need an account | Sometimes | **Never.** A secure link is enough |
+| Audit trail and certificate | ✅ | ✅ Appended to the signed PDF |
+| Tamper evidence | ✅ | ✅ SHA-256 of original and signed file |
+| Source code | Closed | **Open.** Audit it, fork it, extend it |
+| Setup | Sign-up | **`docker compose up -d`** |
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="68%"><img src="docs/images/editor.png" alt="Drag-and-drop field editor"><br><sub><b>Editor:</b> drag signature, date, text and checkbox fields onto any page and assign them to recipients.</sub></td>
+    <td width="32%" rowspan="2"><img src="docs/images/sign-mobile.png" alt="Mobile signing page"><br><sub><b>Signing:</b> a guided, mobile-first flow. No account needed.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/detail.png" alt="Document tracking with recipients and audit trail"><br><sub><b>Tracking:</b> live status per recipient, reminders and a full audit trail.</sub></td>
+  </tr>
+</table>
+
+---
 
 ## Features
 
@@ -170,8 +200,8 @@ The sender can **void** a document that is out for signature, which kills the li
   rows are locked during transitions, so two signers finishing at the same moment complete the
   document exactly once.
 
-Found a vulnerability? Please report it privately to the maintainer instead of opening a
-public issue.
+Found a vulnerability? Please report it privately as described in [SECURITY.md](SECURITY.md)
+instead of opening a public issue.
 
 ## Performance and scaling
 
@@ -280,6 +310,25 @@ The backend and frontend are two independent workstreams that only talk through
 | Upload rejected | It must be an unencrypted PDF (permission-only encryption is fine) of at most 20 MB |
 | "The signed PDF is not available yet" | It's generated in the background within seconds. If it persists, check `docker compose logs backend` for `finalize` errors |
 
+## Roadmap
+
+Ideas we'd love help with. Comment on or open an issue if you want one sooner:
+
+- [ ] Templates: reuse a document and its field layout
+- [ ] Password reset by email and optional SSO (OIDC)
+- [ ] Certificate-based (PAdES) digital signature on the final PDF
+- [ ] S3-compatible storage backend
+- [ ] Webhooks and an API token for integrations
+- [ ] Translations (i18n) of the app and emails
+- [ ] Bulk send: one document to many recipients separately
+
+## Contributing
+
+Contributions of every size are welcome: bug reports, docs fixes, features. Start with
+[CONTRIBUTING.md](CONTRIBUTING.md) and look for issues labelled `good first issue`. Please read the
+[Code of Conduct](CODE_OF_CONDUCT.md), and report security issues privately as described in
+[SECURITY.md](SECURITY.md).
+
 ## Known limitations
 
 - **Rate limits are per backend instance (in memory).** Running several backend replicas
@@ -296,6 +345,10 @@ Electronic signatures are legally recognized in many jurisdictions (e.g. ESIGN/U
 eIDAS "simple electronic signatures" in the EU), but requirements vary by country and document
 type. PaperSign is provided as-is, without warranty. Check what applies to your use case.
 
+## Star history
+
+[![Star history chart](https://api.star-history.com/svg?repos=ehamamrah/papersign&type=Date)](https://star-history.com/#ehamamrah/papersign&Date)
+
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Use it, modify it and self-host it, commercially or not.
