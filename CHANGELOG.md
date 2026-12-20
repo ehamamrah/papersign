@@ -1,0 +1,33 @@
+# Changelog
+
+All notable changes to PaperSign are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
+[Semantic Versioning](https://semver.org/). API contract changes are tracked separately in
+[`contracts/CHANGELOG.md`](contracts/CHANGELOG.md).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-20
+
+First public release.
+
+### Added
+- Visual drag-and-drop field editor: signature, initials, date, text, name, email and checkbox fields.
+- Multiple recipients with parallel or sequential signing order.
+- Mobile-first public signing page with drawn or typed signatures, plus decline with a reason.
+- Email invitations, reminders, cancellation, decline and completion notices over SMTP.
+- Audit trail (views, signatures, IPs, user agents) and an audit certificate appended to the signed PDF.
+- SHA-256 fingerprints of the original and signed files.
+- Team accounts with admin and member roles.
+- One-command deployment with Docker Compose: PostgreSQL, Rust backend, Next.js frontend and nginx proxy.
+
+### Security
+- Argon2id password hashing, digest-only storage of session and signing tokens.
+- Rate limits on login, setup, signing, reminders and uploads.
+- Strict Content-Security-Policy and security headers, no-referrer signing pages, hardened containers.
+
+### Performance
+- Batched writes and no N+1 queries, trigram-indexed search, PDF streaming, concurrent background jobs.
+
+[Unreleased]: https://github.com/ehamamrah/papersign/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/ehamamrah/papersign/releases/tag/v0.1.0
