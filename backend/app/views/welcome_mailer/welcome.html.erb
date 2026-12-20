@@ -1,0 +1,4 @@
+<p style="margin:0 0 12px 0;">Hi <%= @user.name %>,</p>
+<p style="margin:0 0 12px 0;"><strong><%= @invited_by.name %></strong> created a PaperSign account for you. You can now upload documents and send them out for signature.</p>
+<p style="margin:0 0 12px 0;">Sign in with your email address, <strong><%= @user.email %></strong>. For security, your password is not included in this email: <%= @invited_by.name %> will share it with you, and you can change it from your profile after signing in.</p>
+<%= render "shared/email_button", url: app_url, label: "Sign in to PaperSign" %>

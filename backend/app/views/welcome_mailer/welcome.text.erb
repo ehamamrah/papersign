@@ -1,0 +1,7 @@
+Hi <%= @user.name %>,
+
+<%= @invited_by.name %> created a PaperSign account for you. You can now upload documents and send them out for signature.
+
+Sign in with your email address (<%= @user.email %>). For security, your password is not included in this email: <%= @invited_by.name %> will share it with you, and you can change it from your profile after signing in.
+
+Sign in: <%= app_url %>
