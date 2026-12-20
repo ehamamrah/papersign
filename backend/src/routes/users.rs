@@ -29,6 +29,28 @@ fn validate_role(value: Option<Option<String>>, errors: &mut Errors) -> Option<S
     }
 }
 
+/// Locks every admin row for the rest of the transaction and returns their ids.
+///
+/// Role changes and deletions that could remove an administrator take this lock
+/// first, so they run one at a time: without it, two admins demoting (or
+/// deleting) each other at the same moment would both pass the "another admin
+/// remains" check and leave the instance with no administrator at all.
+async fn lock_admins(conn: &mut sqlx::PgConnection) -> sqlx::Result<Vec<i64>> {
+    sqlx::query_scalar("SELECT id FROM users WHERE role = 'admin' ORDER BY id FOR UPDATE")
+        .fetch_all(conn)
+        .await
+}
+
+/// The acting admin must still be an admin once the lock is held (they may
+/// have been demoted or deleted by a request that committed just before).
+fn ensure_still_admin(admins: &[i64], admin_id: i64) -> AppResult<()> {
+    if admins.contains(&admin_id) {
+        Ok(())
+    } else {
+        Err(AppError::forbidden("Only administrators can do that"))
+    }
+}
+
 fn taken(err: &sqlx::Error) -> Option<AppError> {
     is_unique_violation(err).then(|| AppError::invalid("email", "has already been taken"))
 }
@@ -140,6 +162,15 @@ pub async fn update(
     };
 
     let mut tx = state.db.begin().await?;
+    if target.is_admin() && role.as_deref() == Some("member") {
+        let admins = lock_admins(&mut tx).await?;
+        ensure_still_admin(&admins, admin.id)?;
+        if admins.iter().all(|&id| id == target.id) {
+            return Err(AppError::forbidden(
+                "There must be at least one administrator",
+            ));
+        }
+    }
     let user = sqlx::query_as::<_, User>(sql!(
         "UPDATE users SET name = COALESCE($2, name), email = COALESCE($3, email),
              password_hash = COALESCE($4, password_hash), role = COALESCE($5, role),
@@ -172,16 +203,19 @@ pub async fn destroy(
     AdminUser(admin): AdminUser,
     Path(id): Path<i64>,
 ) -> AppResult<Response> {
+    if id == admin.id {
+        return Err(AppError::forbidden("You cannot delete your own account"));
+    }
     let mut tx = state.db.begin().await?;
+    // Taken before the target's row so concurrent deletions lock in the same order.
+    let admins = lock_admins(&mut tx).await?;
+    ensure_still_admin(&admins, admin.id)?;
     let exists: Option<i64> = sqlx::query_scalar("SELECT id FROM users WHERE id = $1 FOR UPDATE")
         .bind(id)
         .fetch_optional(&mut *tx)
         .await?;
     if exists.is_none() {
         return Err(AppError::not_found());
-    }
-    if id == admin.id {
-        return Err(AppError::forbidden("You cannot delete your own account"));
     }
     sqlx::query("UPDATE documents SET owner_id = $2, updated_at = now() WHERE owner_id = $1")
         .bind(id)

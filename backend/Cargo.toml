@@ -28,7 +28,7 @@ thiserror = "2.0.21"
 time = { version = "0.3.55", features = ["serde", "formatting", "parsing", "macros"] }
 tokio = { version = "1.54.2", features = ["full"] }
 tower = "0.5.3"
-tower-http = { version = "0.7.1", features = ["trace", "request-id", "cors", "limit", "util"] }
+tower-http = { version = "0.7.1", features = ["trace", "request-id", "cors", "limit", "util", "set-header"] }
 tracing = "0.1.45"
 tracing-subscriber = { version = "0.3.24", features = ["env-filter", "json"] }
 ttf-parser = "0.25.1"

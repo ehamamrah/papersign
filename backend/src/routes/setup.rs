@@ -44,9 +44,25 @@ pub async fn create(
     let email = validate_email(email.as_deref(), &mut errors);
     validate_password(&password, "password", &mut errors);
 
+    // Cheap rejection once the instance is set up: no lock and no password hashing
+    // for an unauthenticated caller.
+    let exists: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM users)")
+        .fetch_one(&state.db)
+        .await?;
+    if exists {
+        return Err(AppError::forbidden("Setup has already been completed"));
+    }
+    errors.into_result()?;
+    let (name, email) = (name.unwrap_or_default(), email.unwrap_or_default());
+    // Hash before taking the lock so it is held for milliseconds, not the
+    // duration of an Argon2 run.
+    let hash = crypto::hash_password_async(password).await?;
+
     let mut tx = state.db.begin().await?;
     // Serialize concurrent setup attempts so only one admin can ever be created.
-    sqlx::query("LOCK TABLE users IN EXCLUSIVE MODE")
+    // A transaction-scoped advisory lock does this without blocking writes to
+    // `users` the way `LOCK TABLE … EXCLUSIVE` did.
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtext('papersign:setup'))")
         .execute(&mut *tx)
         .await?;
     let exists: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM users)")
@@ -55,10 +71,7 @@ pub async fn create(
     if exists {
         return Err(AppError::forbidden("Setup has already been completed"));
     }
-    errors.into_result()?;
-    let (name, email) = (name.unwrap_or_default(), email.unwrap_or_default());
 
-    let hash = crypto::hash_password_async(password).await?;
     let user = sqlx::query_as::<_, User>(sql!(
         "INSERT INTO users (name, email, password_hash, role) VALUES ($1, $2, $3, 'admin')
          RETURNING {USER_COLUMNS}"

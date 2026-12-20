@@ -1,4 +1,4 @@
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 
 use axum::{
     extract::{ConnectInfo, FromRequestParts},
@@ -14,7 +14,28 @@ pub struct ClientInfo {
 
 const MAX_UA: usize = 255;
 
+/// Forwarding headers are only believed when the TCP peer is on a private or
+/// loopback network, i.e. the bundled nginx proxy (or another reverse proxy on
+/// the internal network). A client reaching the backend directly could otherwise
+/// send any `X-Real-IP` to dodge rate limits and forge the IP in the audit trail.
+fn is_trusted_proxy(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v4) => v4.is_loopback() || v4.is_private() || v4.is_link_local(),
+        IpAddr::V6(v6) => {
+            if let Some(v4) = v6.to_ipv4_mapped() {
+                return is_trusted_proxy(IpAddr::V4(v4));
+            }
+            v6.is_loopback() || v6.is_unique_local() || v6.is_unicast_link_local()
+        }
+    }
+}
+
 pub fn client_ip(headers: &HeaderMap, peer: Option<SocketAddr>) -> Option<String> {
+    if let Some(peer) = peer
+        && !is_trusted_proxy(peer.ip())
+    {
+        return Some(peer.ip().to_string());
+    }
     let header_str = |name: &str| {
         headers
             .get(name)
