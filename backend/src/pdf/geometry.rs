@@ -2,7 +2,7 @@
 //! (top-left origin, page as displayed with `/Rotate` applied, CR-001) to PDF
 //! user space.
 
-use anyhow::{Context, bail};
+use anyhow::bail;
 use lopdf::{Document, Object, ObjectId};
 
 /// A rectangle in display space: origin at the bottom-left of the page as shown,
@@ -79,11 +79,19 @@ impl PageGeometry {
     }
 
     pub fn display_width(&self) -> f64 {
-        if self.quarter_turn() { self.height() } else { self.width() }
+        if self.quarter_turn() {
+            self.height()
+        } else {
+            self.width()
+        }
     }
 
     pub fn display_height(&self) -> f64 {
-        if self.quarter_turn() { self.width() } else { self.height() }
+        if self.quarter_turn() {
+            self.width()
+        } else {
+            self.height()
+        }
     }
 
     /// `cm` operands mapping display space to unrotated user space.
@@ -124,7 +132,7 @@ pub fn inherited<'a>(doc: &'a Document, page_id: ObjectId, key: &[u8]) -> Option
 pub fn number(doc: &Document, obj: &Object) -> Option<f64> {
     match doc.dereference(obj).ok()?.1 {
         Object::Integer(i) => Some(*i as f64),
-        Object::Real(r) => Some(*r as f64),
+        Object::Real(r) => Some(*r),
         _ => None,
     }
 }
@@ -138,17 +146,15 @@ fn to_box(doc: &Document, obj: &Object) -> Option<[f64; 4]> {
     if v.len() != 4 || v.iter().any(|n| !n.is_finite()) {
         return None;
     }
-    Some([v[0].min(v[2]), v[1].min(v[3]), v[0].max(v[2]), v[1].max(v[3])])
+    Some([
+        v[0].min(v[2]),
+        v[1].min(v[3]),
+        v[0].max(v[2]),
+        v[1].max(v[3]),
+    ])
 }
 
 /// Page object ids in order (index 0 = page 1).
 pub fn page_ids(doc: &Document) -> Vec<ObjectId> {
     doc.get_pages().into_values().collect()
-}
-
-pub fn require_page(doc: &Document, page: usize) -> anyhow::Result<ObjectId> {
-    page_ids(doc)
-        .get(page.wrapping_sub(1))
-        .copied()
-        .with_context(|| format!("page {page} does not exist"))
 }
