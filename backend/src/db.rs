@@ -5,12 +5,12 @@ use sqlx::{PgPool, postgres::PgPoolOptions};
 
 /// Connects to PostgreSQL (retrying while the database starts) and runs the
 /// embedded migrations.
-pub async fn connect(url: &str) -> anyhow::Result<PgPool> {
+pub async fn connect(url: &str, max_connections: u32) -> anyhow::Result<PgPool> {
     let mut attempt = 0;
     let pool = loop {
         attempt += 1;
         match PgPoolOptions::new()
-            .max_connections(20)
+            .max_connections(max_connections)
             .acquire_timeout(Duration::from_secs(10))
             .connect(url)
             .await
