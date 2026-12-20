@@ -38,6 +38,8 @@ pub fn api() -> Router<AppState> {
                 .patch(documents::update)
                 .delete(documents::destroy),
         )
+        .route("/documents/{id}/send", post(documents::send))
+        .route("/documents/{id}/void", post(documents::void))
         .route("/documents/{id}/file", get(documents::file))
         .route("/documents/{id}/signed_file", get(documents::signed_file))
         .route("/documents/{id}/audit_events", get(documents::audit_events))

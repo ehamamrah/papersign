@@ -36,9 +36,9 @@ step and push after each phase (see AGENT.md "Git").
 - [x] `PUT /api/documents/:id/fields` transactional bulk replace with CR-002 error keys
 
 ## 6. Sending
-- [ ] `POST /send` with `not_ready` details; sequential first group only
-- [ ] Signing request email (big CTA button, sender name, title, optional message)
-- [ ] `POST /recipients/:id/remind`, `POST /void` (+ cancellation email)
+- [x] `POST /send` with `not_ready` details; sequential first group only
+- [x] Signing request email (big CTA button, sender name, title, optional message)
+- [x] `POST /recipients/:id/remind`, `POST /void` (+ cancellation email)
 
 ## 7. Public signing
 - [ ] `GET /api/sign/:token` (viewed once, `can_sign`/`reason`)

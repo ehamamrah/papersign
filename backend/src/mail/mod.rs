@@ -145,6 +145,26 @@ impl Mailer {
 
 fn templates() -> anyhow::Result<Environment<'static>> {
     let mut env = Environment::new();
+    // HTML-escape only what matters (`& < > " '`), leaving URLs readable.
+    env.set_formatter(|out, state, value| {
+        if *state.auto_escape() == minijinja::AutoEscape::Html && !value.is_safe() && !value.is_none() {
+            let text = value.to_string();
+            let mut escaped = String::with_capacity(text.len());
+            for c in text.chars() {
+                match c {
+                    '&' => escaped.push_str("&amp;"),
+                    '<' => escaped.push_str("&lt;"),
+                    '>' => escaped.push_str("&gt;"),
+                    '"' => escaped.push_str("&quot;"),
+                    '\'' => escaped.push_str("&#39;"),
+                    c => escaped.push(c),
+                }
+            }
+            out.write_str(&escaped).map_err(minijinja::Error::from)
+        } else {
+            minijinja::escape_formatter(out, state, value)
+        }
+    });
     macro_rules! add {
         ($($name:literal),* $(,)?) => {
             $( env.add_template($name, include_str!(concat!("templates/", $name)))?; )*

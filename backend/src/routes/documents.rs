@@ -22,10 +22,11 @@ use crate::{
         AUDIT_COLUMNS, AuditEvent, AuditEventJson, DOCUMENT_COLUMNS, DOCUMENT_STATUSES, Document,
         DocumentSummaryJson, OwnerRef, RECIPIENT_COLUMNS, Recipient,
     },
+    jobs::Job,
     pdf,
     services::{
         audit::{self, Actor},
-        documents,
+        documents, send,
     },
     state::AppState,
     storage::Storage,
@@ -509,4 +510,152 @@ pub async fn audit_events(
     .fetch_all(&state.db)
     .await?;
     Ok(data(events.iter().map(AuditEventJson::from).collect::<Vec<_>>()))
+}
+
+/// draft → sent: checks the document is ready and emails the first recipients.
+pub async fn send(
+    State(state): State<AppState>,
+    user: AuthUser,
+    client: ClientInfo,
+    Path(id): Path<i64>,
+) -> AppResult<Response> {
+    let mut tx = state.db.begin().await?;
+    let doc = documents::lock_visible(&mut tx, &user, id).await?;
+    if doc.status != "draft" {
+        return Err(AppError::invalid_state("Only draft documents can be sent"));
+    }
+
+    let recipients = documents::recipients(&mut tx, doc.id).await?;
+    let fields = documents::fields(&mut tx, doc.id).await?;
+    let mut problems = Errors::new();
+    if recipients.is_empty() {
+        problems.add("recipients", "add at least one recipient");
+    }
+    for r in &recipients {
+        if !fields.iter().any(|f| f.recipient_id == r.id) {
+            problems.add("fields", format!("{} ({}) has no fields to fill in", r.name, r.email));
+        }
+    }
+    let orphans = fields
+        .iter()
+        .filter(|f| !recipients.iter().any(|r| r.id == f.recipient_id))
+        .count();
+    if orphans > 0 {
+        problems.add("fields", format!("{orphans} field(s) are not assigned to a recipient"));
+    }
+    let out_of_range = fields.iter().filter(|f| f.page > doc.page_count).count();
+    if out_of_range > 0 {
+        problems.add("fields", format!("{out_of_range} field(s) are on pages that don't exist"));
+    }
+    if !problems.is_empty() {
+        return Err(AppError::NotReady {
+            message: "The document is not ready to be sent".into(),
+            details: problems.0,
+        });
+    }
+
+    let doc = sqlx::query_as::<_, Document>(sql!(
+        "UPDATE documents SET status = 'sent', sent_at = now(), updated_at = now()
+         WHERE id = $1 RETURNING {DOCUMENT_COLUMNS}"
+    ))
+    .bind(doc.id)
+    .fetch_one(&mut *tx)
+    .await?;
+    audit::log(
+        &mut tx,
+        audit::Event {
+            document_id: doc.id,
+            action: "document_sent",
+            actor: &Actor::user(&user),
+            recipient_id: None,
+            client: Some(&client),
+            metadata: json!({
+                "recipient_count": recipients.len(),
+                "sequential_signing": doc.sequential_signing,
+            }),
+        },
+    )
+    .await?;
+    send::notify_next_group(&mut tx, &state.jobs, &doc).await?;
+    let json = documents::document_json(&mut tx, &state.config, doc.id).await?;
+    tx.commit().await?;
+    state.jobs.wake();
+    Ok(data(json))
+}
+
+/// sent → voided: signing links stop working and notified recipients are told.
+pub async fn void(
+    State(state): State<AppState>,
+    user: AuthUser,
+    client: ClientInfo,
+    Path(id): Path<i64>,
+    JsonObject(body): JsonObject,
+) -> AppResult<Response> {
+    let mut tx = state.db.begin().await?;
+    let doc = documents::lock_visible(&mut tx, &user, id).await?;
+    if doc.status != "sent" {
+        return Err(AppError::invalid_state(
+            "Only documents out for signature can be voided",
+        ));
+    }
+    let mut errors = Errors::new();
+    let reason = opt_string(&body, "reason", "reason", &mut errors)
+        .flatten()
+        .map(|r| r.trim().to_string())
+        .filter(|r| !r.is_empty());
+    if reason.as_ref().is_some_and(|r| r.chars().count() > 500) {
+        errors.add("reason", "is too long (maximum is 500 characters)");
+    }
+    errors.into_result()?;
+
+    sqlx::query(
+        "UPDATE documents SET status = 'voided', voided_at = now(), void_reason = $2,
+             updated_at = now() WHERE id = $1",
+    )
+    .bind(doc.id)
+    .bind(&reason)
+    .execute(&mut *tx)
+    .await?;
+    let mut metadata = json!({});
+    if let Some(r) = &reason {
+        metadata["reason"] = json!(r);
+    }
+    audit::log(
+        &mut tx,
+        audit::Event {
+            document_id: doc.id,
+            action: "document_voided",
+            actor: &Actor::user(&user),
+            recipient_id: None,
+            client: Some(&client),
+            metadata,
+        },
+    )
+    .await?;
+
+    // Everyone who already received a link learns that it no longer works.
+    let owner = documents::user(&mut tx, doc.owner_id).await?;
+    for r in documents::recipients(&mut tx, doc.id).await? {
+        if r.is_pending() {
+            continue;
+        }
+        state
+            .jobs
+            .enqueue(
+                &mut tx,
+                &Job::SigningCancelled {
+                    recipient_name: r.name.clone(),
+                    recipient_email: r.email.clone(),
+                    title: doc.title.clone(),
+                    sender_name: owner.name.clone(),
+                    sender_email: owner.email.clone(),
+                    reason: reason.clone(),
+                },
+            )
+            .await?;
+    }
+    let json = documents::document_json(&mut tx, &state.config, doc.id).await?;
+    tx.commit().await?;
+    state.jobs.wake();
+    Ok(data(json))
 }
