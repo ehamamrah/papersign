@@ -57,7 +57,7 @@ step and push after each phase (see AGENT.md "Git").
 - [x] Verify at 360px: no horizontal scroll, ≥ 44px targets
 
 ## 8. Team
-- [ ] List, add (role, welcome email), edit, delete with confirm; admin only
+- [x] List, add (role, welcome email), edit, delete with confirm; admin only
 
 ## 9. Polish
 - [ ] Toasts on mutations, friendly errors from `error.message`
