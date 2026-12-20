@@ -94,8 +94,8 @@ with a random per-recipient `token_salt` column. Look up by digest of the presen
   `email_sent` events for the next sequential group have no actor (system).
 - **Admins** can open/act on any document by id; `scope=all` only matters for the list.
 - **Rotation**: coordinates are relative to the page as displayed (`/Rotate` applied, CropBox
-  clipped to MediaBox), drawn through one `cm` transform per page. Raised as CR-001 for the frontend
-  to confirm.
+  clipped to MediaBox), drawn through one `cm` transform per page. Agreed in CR-001
+  (contract 1.1.1).
 - **Hashes**: the certificate shows SHA-256 of the original upload and of the stamped pages (the
   final file can't contain its own hash); `signed_file_sha256` is the hash of the complete file and
   is included in the completion email.
