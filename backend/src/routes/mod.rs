@@ -12,6 +12,8 @@ use crate::state::AppState;
 
 mod auth;
 mod documents;
+mod fields;
+mod recipients;
 mod setup;
 mod users;
 
@@ -39,6 +41,16 @@ pub fn api() -> Router<AppState> {
         .route("/documents/{id}/file", get(documents::file))
         .route("/documents/{id}/signed_file", get(documents::signed_file))
         .route("/documents/{id}/audit_events", get(documents::audit_events))
+        .route("/documents/{id}/recipients", post(recipients::create))
+        .route(
+            "/documents/{id}/recipients/{recipient_id}",
+            axum::routing::patch(recipients::update).delete(recipients::destroy),
+        )
+        .route(
+            "/documents/{id}/recipients/{recipient_id}/remind",
+            post(recipients::remind),
+        )
+        .route("/documents/{id}/fields", axum::routing::put(fields::replace))
 }
 
 /// `{ "data": ... }` with 200.

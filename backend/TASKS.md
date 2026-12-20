@@ -32,8 +32,8 @@ step and push after each phase (see AGENT.md "Git").
 - [x] Serializers exactly matching `DocumentSummary`, `Document`, `Recipient` (incl. `signing_url` rules), `Field`, `User`
 
 ## 5. Recipients & fields
-- [ ] Recipients `POST/PATCH/DELETE` (draft only, deleting removes their fields)
-- [ ] `PUT /api/documents/:id/fields` transactional bulk replace with CR-002 error keys
+- [x] Recipients `POST/PATCH/DELETE` (draft only, deleting removes their fields)
+- [x] `PUT /api/documents/:id/fields` transactional bulk replace with CR-002 error keys
 
 ## 6. Sending
 - [ ] `POST /send` with `not_ready` details; sequential first group only
