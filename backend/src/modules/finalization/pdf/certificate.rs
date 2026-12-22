@@ -8,7 +8,7 @@ use super::{
     stamp::wrap,
     writer::{self, Content, Rgb},
 };
-use crate::timefmt;
+use crate::platform::timefmt;
 
 const PAGE_W: f64 = 595.28;
 const PAGE_H: f64 = 841.89;

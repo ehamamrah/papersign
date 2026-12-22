@@ -20,8 +20,10 @@ use crate::{
         AUDIT_COLUMNS, AuditEvent, AuditEventJson, DOCUMENT_COLUMNS, DOCUMENT_STATUSES, Document,
         DocumentSummaryJson, OwnerRef, RECIPIENT_COLUMNS, Recipient,
     },
-    pdf,
-    platform::http::files::{content_disposition, pdf_response},
+    platform::{
+        http::files::{content_disposition, pdf_response},
+        pdf,
+    },
     services::{
         audit::{self, Actor},
         documents, send,
