@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
 export function useDebouncedValue<T>(value: T, ms = 300): T {
   const [v, setV] = useState(value);
@@ -32,9 +32,21 @@ export function useMediaQuery(query: string, serverValue = false): boolean {
   );
 }
 
-/** Sets document.title for client-rendered pages whose title depends on data. */
+/**
+ * Sets document.title for client-rendered pages whose title depends on data. Next.js may apply the route's
+ * static title after this runs, so it is put back until the page unmounts. A layout effect, so that it stops
+ * in the same commit that brings in the next page's title.
+ */
 export function useDocumentTitle(title: string | null | undefined) {
-  useEffect(() => {
-    if (title) document.title = `${title} · PaperSign`;
+  useLayoutEffect(() => {
+    if (!title) return;
+    const wanted = `${title} · PaperSign`;
+    const apply = () => {
+      if (document.title !== wanted) document.title = wanted;
+    };
+    apply();
+    const observer = new MutationObserver(apply);
+    observer.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
   }, [title]);
 }
