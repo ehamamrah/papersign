@@ -39,3 +39,8 @@ export function defaultSize(type: FieldType, aspect: number) {
   const s = defaultSizeW[type];
   return { width: s.w, height: Math.min(1, s.h / aspect) };
 }
+
+/** Height / width of a page; US Letter until its real size is known. */
+export function pageAspect(size: { width: number; height: number } | undefined): number {
+  return size ? size.height / size.width : 1.294;
+}
