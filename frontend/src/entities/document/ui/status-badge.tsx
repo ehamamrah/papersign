@@ -1,8 +1,8 @@
 import { Badge, type BadgeTone } from "@/shared/ui/badge";
-import type { DocumentStatus, RecipientStatus } from "@/entities/document/types";
-import { documentStatusLabel, recipientStatusLabel } from "@/lib/format";
+import { documentStatusLabel, recipientStatusLabel } from "../labels";
+import type { DocumentStatus, RecipientStatus } from "../types";
 
-export const documentTone: Record<DocumentStatus, BadgeTone> = {
+const documentTone: Record<DocumentStatus, BadgeTone> = {
   draft: "neutral",
   sent: "warning",
   completed: "success",
@@ -10,7 +10,7 @@ export const documentTone: Record<DocumentStatus, BadgeTone> = {
   voided: "muted",
 };
 
-export const recipientTone: Record<RecipientStatus, BadgeTone> = {
+const recipientTone: Record<RecipientStatus, BadgeTone> = {
   pending: "muted",
   sent: "info",
   viewed: "brand",

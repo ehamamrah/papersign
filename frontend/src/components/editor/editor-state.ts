@@ -1,5 +1,5 @@
-import type { Field, FieldInput, FieldType } from "@/entities/document/types";
-import { clampBox, type Box } from "@/lib/geometry";
+import type { Box, Field, FieldInput, FieldType } from "@/entities/document";
+import { clampBox } from "@/features/document-editor/model/geometry";
 
 /** A field as edited locally: the API input shape plus a stable client id. */
 export type EditorField = FieldInput & { localId: string; required: boolean; label: string | null };

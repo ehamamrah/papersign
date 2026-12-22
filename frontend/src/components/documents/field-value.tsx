@@ -1,9 +1,5 @@
 import { Check } from "lucide-react";
-import { FieldIcon } from "../editor/field-meta";
-import type { Field } from "@/entities/document/types";
-import type { RecipientColor } from "@/lib/colors";
-import { fieldTypeLabel } from "@/lib/format";
-import { boxStyle } from "@/lib/geometry";
+import { boxStyle, type Field, FieldIcon, fieldTypeLabel, type RecipientColor } from "@/entities/document";
 
 /** Read-only rendering of a field on a page: the submitted value, or a placeholder if not yet signed. */
 export function FieldValue({ field, color, pageHeightPx }: { field: Field; color: RecipientColor; pageHeightPx: number }) {

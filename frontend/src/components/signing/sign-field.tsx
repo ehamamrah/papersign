@@ -1,10 +1,7 @@
 "use client";
 
 import { Check, Signature } from "lucide-react";
-import { FieldIcon } from "../editor/field-meta";
-import type { Field } from "@/entities/document/types";
-import { fieldTypeLabel } from "@/lib/format";
-import { boxStyle } from "@/lib/geometry";
+import { boxStyle, type Field, FieldIcon, fieldTypeLabel } from "@/entities/document";
 import { cn } from "@/shared/lib/utils";
 
 export function isFilled(field: Field, value: string | undefined) {

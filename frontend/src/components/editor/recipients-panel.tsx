@@ -3,17 +3,15 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Trash2, UserPlus } from "lucide-react";
 import { useState } from "react";
+import { type Document, documentsApi, type Recipient, type RecipientColor } from "@/entities/document";
+import { ApiError, errorMessage } from "@/shared/api";
+import { plural } from "@/shared/lib/format";
+import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { useConfirm } from "@/shared/ui/confirm-dialog";
 import { Input } from "@/shared/ui/input";
 import { SwitchRow } from "@/shared/ui/switch";
 import { useToast } from "@/shared/ui/toaster";
-import { ApiError, errorMessage } from "@/shared/api";
-import { documentsApi } from "@/lib/api/documents";
-import type { Document, Recipient } from "@/entities/document/types";
-import type { RecipientColor } from "@/lib/colors";
-import { plural } from "@/lib/format";
-import { cn } from "@/shared/lib/utils";
 
 interface FormState {
   name: string;

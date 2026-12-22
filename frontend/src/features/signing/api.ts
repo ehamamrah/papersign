@@ -1,6 +1,6 @@
 import { downloadFile, request, requestBinary } from "@/shared/api";
-import type { SigningComplete, SigningSession } from "@/entities/document/types";
-import { safeName } from "./documents";
+import { safeName } from "@/shared/lib/format";
+import type { SigningComplete, SigningSession } from "./types";
 
 const t = (token: string) => `/sign/${encodeURIComponent(token)}`;
 

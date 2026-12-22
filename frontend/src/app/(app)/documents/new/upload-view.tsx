@@ -5,14 +5,14 @@ import { ArrowLeft, CloudUpload, FileText, Lock, MousePointerClick, Send, X } fr
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { documentsApi } from "@/entities/document";
+import { ApiError, errorMessage } from "@/shared/api";
+import { fileSize } from "@/shared/lib/format";
+import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Field, Input } from "@/shared/ui/input";
 import { useToast } from "@/shared/ui/toaster";
-import { ApiError, errorMessage } from "@/shared/api";
-import { documentsApi } from "@/lib/api/documents";
-import { fileSize } from "@/lib/format";
-import { cn } from "@/shared/lib/utils";
 
 const MAX_BYTES = 20 * 1024 * 1024;
 

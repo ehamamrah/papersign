@@ -1,4 +1,5 @@
 import { downloadFile, request, requestBinary, requestList } from "@/shared/api";
+import { safeName } from "@/shared/lib/format";
 import type {
   AuditEvent,
   Document,
@@ -10,7 +11,7 @@ import type {
   ListMeta,
   Recipient,
   RecipientInput,
-} from "@/entities/document/types";
+} from "./types";
 
 export const documentsApi = {
   list: (q: DocumentListQuery) =>
@@ -46,7 +47,3 @@ export const documentsApi = {
   saveFields: (id: number, fields: FieldInput[]) =>
     request<Field[]>(`/documents/${id}/fields`, { method: "PUT", body: { fields } }),
 };
-
-export function safeName(s: string) {
-  return s.replace(/[\\/:*?"<>|]+/g, "-").trim() || "document";
-}

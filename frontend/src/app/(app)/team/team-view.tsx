@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/entities/session";
 import { type User, type UserRole, usersApi } from "@/entities/user";
-import { shortDate } from "@/lib/format";
+import { shortDate } from "@/shared/lib/format";
 import { ApiError, errorMessage } from "@/shared/api";
 import { Avatar } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";
