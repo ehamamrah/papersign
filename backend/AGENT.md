@@ -16,15 +16,13 @@ generation, packaged as a small production Docker image.
   binary and calling it with `curl`.
 - No AI/assistant attribution anywhere (code, comments, docs, commits).
 
-## Git: commit and push as you go
-Many small, logical commits, never one big commit. Commit after each meaningful piece of work,
-push after each phase. The frontend agent shares **the same working tree and branch** at the same time, so:
+## Git: branch, commit as you go, pull request
+Many small, logical commits, never one big commit. Each one compiles.
+- `main` is protected: never push to it. Work on a branch (`git switch -c <type>/backend-<topic>`),
+  push it with `git push -u origin <branch>`, and it is merged through a pull request once CI passes.
 - Stage only your own paths: `backend/...` plus the specific `contracts/` files you changed.
-  Never `git add -A`, `git add .` or `git commit -a`.
-- Commit with a pathspec: `git add <paths> && git commit -m "<msg>" -- <paths>`.
-- Push with plain `git push origin main`. Never pull, rebase, stash, reset, checkout, amend or force-push.
-  If a push is rejected, stop and report it.
-- On `index.lock` errors wait a few seconds and retry.
+- Move files with `git mv` so their history follows.
+- Never force-push, never skip hooks (`--no-verify`).
 - Conventional Commits, e.g. `feat(backend): add public signing endpoints`. No Co-Authored-By lines.
 - Never commit `target/`, `.env`, or local storage data.
 
@@ -89,8 +87,16 @@ The container listens on **port 8000**, runs migrations on boot, logs to stdout,
   Every state change writes an audit event with IP (`X-Forwarded-For` from the proxy) + user agent.
 - Concurrency: state changes in transactions; lock the document row (`SELECT ... FOR UPDATE`)
   when completing a signature so exactly one request completes the document.
-- Code: idiomatic, `cargo clippy` clean, `cargo fmt`. Layout suggestion:
-  `src/{main.rs, config.rs, error.rs, db.rs, auth.rs, routes/{setup,auth,users,documents,recipients,fields,signing}.rs, models/, services/{send,signing,finalize}.rs, pdf/{stamp,certificate}.rs, mail/, jobs.rs, storage.rs}`.
+- Code: idiomatic, `cargo clippy` clean, `cargo fmt`, `scripts/check-boundaries.sh` passes.
+- Structure: a modular monolith, described in `README.md` ("Architecture"). In short:
+  - `src/platform/` is technical and knows no module; `src/modules/<name>/` holds the business code;
+    `src/app/` is the only place that wires modules together.
+  - A module's submodules are private. Use another module only through what its `mod.rs` re-exports,
+    and only in the allowed direction.
+  - SQL on a table lives only in the module that owns it.
+  - Handlers stay thin: extract, call a service, respond. Status rules live in `documents/status.rs`.
+  - Need something from a module you may not depend on? Define a trait where it is needed and
+    implement it in the other module (or in `app/`). Don't add a trait without such a need.
 
 ## Your working files
 - `PLAN.md`: architecture and phases. Update it if you deviate (add a "Deviations" section).

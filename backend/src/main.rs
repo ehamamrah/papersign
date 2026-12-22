@@ -7,23 +7,8 @@ macro_rules! sql {
 }
 
 mod app;
-mod auth;
-mod client;
-mod config;
-mod crypto;
-mod db;
-mod error;
-mod input;
-mod jobs;
-mod mail;
-mod models;
-mod pdf;
-mod ratelimit;
-mod routes;
-mod services;
-mod state;
-mod storage;
-mod timefmt;
+mod modules;
+mod platform;
 
 use std::{net::SocketAddr, sync::Arc, time::Duration};
 
@@ -32,7 +17,9 @@ use tokio::sync::watch;
 use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
 
 use crate::{
-    config::Config, jobs::JobQueue, ratelimit::RateLimiter, state::AppState, storage::Storage,
+    app::App,
+    modules::accounts,
+    platform::{config::Config, db, storage::LocalStorage},
 };
 
 #[tokio::main]
@@ -46,25 +33,14 @@ async fn main() -> anyhow::Result<()> {
 
     let db = db::connect(&config.database_url, config.db_max_connections).await?;
     tracing::info!("database ready, migrations applied");
-    let storage = Storage::new(config.storage_dir.clone()).await?;
-
-    let mailer = mail::Mailer::new(&config)?;
-    let state = AppState {
-        db,
-        config: Arc::new(config),
-        storage,
-        limiter: Arc::new(RateLimiter::default()),
-        jobs: JobQueue::default(),
-        mailer: Arc::new(mailer),
-    };
+    let storage = Arc::new(LocalStorage::new(config.storage_dir.clone()).await?);
+    let app = App::new(&config, db, storage)?;
 
     let (shutdown_tx, shutdown_rx) = watch::channel(false);
-    let worker = tokio::spawn(jobs::run_worker(state.clone(), shutdown_rx.clone()));
-    tokio::spawn(jobs::run_maintenance(state.clone(), shutdown_rx.clone()));
-    crypto::warm_up().await;
+    let worker = app.spawn_background(&shutdown_rx);
+    accounts::warm_up().await;
 
-    let bind_addr = state.config.bind_addr;
-    let router = app::router(state);
+    let bind_addr = config.bind_addr;
     let listener = tokio::net::TcpListener::bind(bind_addr)
         .await
         .with_context(|| format!("cannot listen on {bind_addr}"))?;
@@ -72,7 +48,8 @@ async fn main() -> anyhow::Result<()> {
 
     axum::serve(
         listener,
-        router.into_make_service_with_connect_info::<SocketAddr>(),
+        app.router
+            .into_make_service_with_connect_info::<SocketAddr>(),
     )
     .with_graceful_shutdown(shutdown_signal())
     .await?;
