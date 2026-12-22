@@ -3,9 +3,9 @@
 import { Copy, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { type Box, boxStyle, FieldIcon, fieldTypeLabel, type RecipientColor } from "@/entities/document";
+import { cn } from "@/shared/lib/utils";
 import { clampBox, MIN_FIELD_PX, toNormalized } from "../model/geometry";
 import type { DropTarget } from "../model/use-editor-viewport";
-import { cn } from "@/shared/lib/utils";
 import type { EditorField } from "../model/editor-state";
 
 interface DragState {

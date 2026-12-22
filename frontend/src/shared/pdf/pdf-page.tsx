@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { renderPage, type PageSize, type PDFDocumentProxy, type RenderTask } from "./pdfjs";
 import { cn } from "@/shared/lib/utils";
+import { renderPage, type PageSize, type PDFDocumentProxy, type RenderTask } from "./pdfjs";
 
 /**
  * One PDF page: reserves its exact displayed size, renders a HiDPI canvas lazily when near the

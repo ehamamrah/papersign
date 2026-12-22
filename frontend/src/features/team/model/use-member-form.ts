@@ -5,7 +5,7 @@ import { usersApi, type User, type UserRole } from "@/entities/user";
 import { ApiError, errorMessage } from "@/shared/api";
 import { isEmail } from "@/shared/lib/validation";
 
-export interface MemberForm {
+interface MemberForm {
   name: string;
   email: string;
   password: string;

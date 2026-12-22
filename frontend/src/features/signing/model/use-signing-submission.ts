@@ -8,7 +8,7 @@ import type { SigningSession } from "../types";
 import { fieldKey, fromDetails, toPayload, validate } from "./signing-form";
 import type { SigningForm } from "./use-signing-form";
 
-export type Outcome = { kind: "signed" | "declined"; session: SigningSession };
+type Outcome = { kind: "signed" | "declined"; session: SigningSession };
 
 /** Finish or decline. `outcome` is set once the server accepted either. */
 export function useSigningSubmission({

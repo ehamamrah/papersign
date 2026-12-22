@@ -6,7 +6,7 @@ import { usersApi } from "./api";
 import type { User } from "./types";
 
 /** Every TanStack Query key for users. */
-export const userKeys = {
+const userKeys = {
   list: ["users"] as const,
 };
 
