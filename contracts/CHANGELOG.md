@@ -1,5 +1,13 @@
 # Contract Changelog
 
+## 1.3.0 (2026-12-22)
+- Errors that used to bypass the envelope now follow it:
+  - A non-numeric id in a path is a 404 `not_found` (was 400 in plain text).
+  - An unsupported method is a 405 with the new code `method_not_allowed` (was an empty body).
+  - A query string that can't be parsed is a 422 `validation_failed` (was 400 in plain text).
+- `updated_at` also changes when a signature with sequential signing doesn't complete the document,
+  as it already did with parallel signing.
+
 ## 1.2.0 (2026-12-20)
 - Hardening from the performance/security review. No shape changes; new limits:
   - `PUT /documents/{id}/fields`: at most 500 fields (422 on `fields`).

@@ -4,7 +4,7 @@ use std::{sync::Arc, time::Duration};
 
 use axum::{
     Router,
-    extract::{DefaultBodyLimit, FromRef, Path, State},
+    extract::{DefaultBodyLimit, FromRef, State},
     response::Response,
     routing::{get, post},
 };
@@ -17,6 +17,7 @@ use crate::platform::{
     http::{
         client::ClientInfo,
         data,
+        extract::Path,
         files::{content_disposition, pdf_response},
         input::JsonObject,
     },

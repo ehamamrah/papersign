@@ -4,7 +4,7 @@ use std::{sync::Arc, time::Duration};
 
 use axum::{
     Router,
-    extract::{FromRef, Path, State},
+    extract::{FromRef, State},
     response::Response,
     routing::{delete, get, patch, post},
 };
@@ -17,7 +17,7 @@ use super::{
 };
 use crate::platform::{
     error::AppResult,
-    http::{client::ClientInfo, created, data, input::JsonObject, no_content},
+    http::{client::ClientInfo, created, data, extract::Path, input::JsonObject, no_content},
     ratelimit::RateLimiter,
     validation::{Errors, opt_string},
 };
