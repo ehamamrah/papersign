@@ -1,15 +1,12 @@
 //! Recipients and fields of a document.
 
-use axum::{
-    extract::{Path, State},
-    response::Response,
-};
+use axum::{extract::State, response::Response};
 
 use crate::modules::accounts::AuthUser;
 use crate::modules::documents::service::{Drafting, Lifecycle};
 use crate::platform::{
     error::AppResult,
-    http::{client::ClientInfo, created, data, input::JsonObject, no_content},
+    http::{client::ClientInfo, created, data, extract::Path, input::JsonObject, no_content},
 };
 
 pub async fn create(

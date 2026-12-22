@@ -31,6 +31,7 @@ agree on lives in this folder.**
 | 401 | `unauthorized` | Missing/invalid/expired token, bad login |
 | 403 | `forbidden` | Authenticated but not allowed (non-admin on /users, setup already done) |
 | 404 | `not_found` | Unknown resource, or a resource the user may not see (never leak existence) |
+| 405 | `method_not_allowed` | The path exists but not with this HTTP method |
 | 409 | `invalid_state` | Action not allowed in the current status (editing a sent doc, signing twice…) |
 | 422 | `validation_failed` | Bad input; `details` maps attribute → messages |
 | 422 | `not_ready` | `/send` preconditions failed; `details` explains |

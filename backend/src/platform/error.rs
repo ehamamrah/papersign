@@ -26,6 +26,8 @@ pub enum AppError {
     Validation { message: String, details: Details },
     #[error("{message}")]
     NotReady { message: String, details: Details },
+    #[error("method not allowed")]
+    MethodNotAllowed,
     #[error("too many requests")]
     RateLimited,
     #[error(transparent)]
@@ -103,6 +105,12 @@ impl IntoResponse for AppError {
                 "not_ready",
                 message,
                 Some(details),
+            ),
+            Self::MethodNotAllowed => (
+                StatusCode::METHOD_NOT_ALLOWED,
+                "method_not_allowed",
+                "This method is not allowed here".to_string(),
+                None,
             ),
             Self::RateLimited => (
                 StatusCode::TOO_MANY_REQUESTS,

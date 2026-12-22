@@ -30,8 +30,13 @@ pub fn serve(api: Router, db: PgPool, cors_origins: &[String]) -> Router {
 
     Router::new()
         .merge(health)
-        .nest("/api", api.fallback(api_not_found))
+        .nest(
+            "/api",
+            api.fallback(api_not_found)
+                .method_not_allowed_fallback(method_not_allowed),
+        )
         .fallback(api_not_found)
+        .method_not_allowed_fallback(method_not_allowed)
         .layer(DefaultBodyLimit::max(1024 * 1024))
         .layer(
             ServiceBuilder::new()
@@ -136,4 +141,8 @@ async fn health(State(db): State<PgPool>) -> Response {
 
 async fn api_not_found() -> AppError {
     AppError::not_found()
+}
+
+async fn method_not_allowed() -> AppError {
+    AppError::MethodNotAllowed
 }

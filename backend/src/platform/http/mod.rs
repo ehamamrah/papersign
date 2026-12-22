@@ -2,6 +2,7 @@
 //! caller information and file streaming.
 
 pub mod client;
+pub mod extract;
 pub mod files;
 pub mod input;
 
