@@ -9,9 +9,9 @@ use lopdf::{Dictionary, Document, Object, ObjectId, Stream, dictionary};
 use subsetter::GlyphRemapper;
 use ttf_parser::Face;
 
-static REGULAR: &[u8] = include_bytes!("../../fonts/DejaVuSans.ttf");
-static BOLD: &[u8] = include_bytes!("../../fonts/DejaVuSans-Bold.ttf");
-static MONO: &[u8] = include_bytes!("../../fonts/DejaVuSansMono.ttf");
+static REGULAR: &[u8] = include_bytes!("../../../../fonts/DejaVuSans.ttf");
+static BOLD: &[u8] = include_bytes!("../../../../fonts/DejaVuSans-Bold.ttf");
+static MONO: &[u8] = include_bytes!("../../../../fonts/DejaVuSansMono.ttf");
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FontKind {
@@ -111,7 +111,7 @@ impl EmbeddedFont {
         let subset = subsetter::subset(self.data, 0, &self.remapper)
             .map_err(|e| anyhow::anyhow!("font subsetting failed: {e:?}"))?;
         // Subset fonts get a six-letter tag derived from their contents.
-        let tag: String = crate::crypto::sha256(&subset)[..6]
+        let tag: String = crate::platform::crypto::sha256(&subset)[..6]
             .iter()
             .map(|b| (b'A' + b % 26) as char)
             .collect();

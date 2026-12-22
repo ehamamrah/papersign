@@ -11,7 +11,7 @@ mod auth;
 mod jobs;
 mod mail;
 mod models;
-mod pdf;
+mod modules;
 mod platform;
 mod routes;
 mod services;

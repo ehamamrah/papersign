@@ -3,10 +3,6 @@
 
 use std::io::Cursor;
 
-use base64::{
-    Engine, alphabet,
-    engine::{DecodePaddingMode, GeneralPurpose, GeneralPurposeConfig},
-};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use sqlx::PgConnection;
@@ -16,6 +12,7 @@ use crate::{
     crypto,
     error::Details,
     models::{Document, Field, FieldJson, RECIPIENT_COLUMNS, Recipient},
+    platform::png_data_url,
     services::documents,
 };
 
@@ -149,29 +146,9 @@ const MAX_TEXT: usize = 1000;
 const MAX_IMAGE_BYTES: usize = 2 * 1024 * 1024;
 const MAX_IMAGE_SIDE: u32 = 5000;
 const PNG_SIGNATURE: &[u8] = b"\x89PNG\r\n\x1a\n";
-const DATA_URL_PREFIX: &str = "data:image/png;base64,";
-
-const BASE64: GeneralPurpose = GeneralPurpose::new(
-    &alphabet::STANDARD,
-    GeneralPurposeConfig::new().with_decode_padding_mode(DecodePaddingMode::Indifferent),
-);
-
-/// Decodes a PNG data URL into bytes (no image validation).
-pub fn decode_data_url(value: &str) -> Option<Vec<u8>> {
-    let value = value.trim();
-    let prefix = value.get(..DATA_URL_PREFIX.len())?;
-    if !prefix.eq_ignore_ascii_case(DATA_URL_PREFIX) {
-        return None;
-    }
-    let data: String = value[DATA_URL_PREFIX.len()..]
-        .chars()
-        .filter(|c| !c.is_ascii_whitespace())
-        .collect();
-    BASE64.decode(data).ok()
-}
 
 fn png_value(raw: &str) -> Result<String, String> {
-    let bytes = decode_data_url(raw).ok_or("must be a PNG data URL")?;
+    let bytes = png_data_url::decode(raw).ok_or("must be a PNG data URL")?;
     if bytes.len() > MAX_IMAGE_BYTES {
         return Err("image is too large".into());
     }
@@ -189,10 +166,7 @@ fn png_value(raw: &str) -> Result<String, String> {
     if image.width() == 0 || image.height() == 0 {
         return Err("image is empty".into());
     }
-    Ok(format!(
-        "{DATA_URL_PREFIX}{}",
-        base64::engine::general_purpose::STANDARD.encode(&bytes)
-    ))
+    Ok(png_data_url::encode(&bytes))
 }
 
 /// Validates one value for its field type; `Ok(None)` for an empty value.

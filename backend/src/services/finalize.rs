@@ -8,7 +8,7 @@ use crate::{
     crypto,
     jobs::Job,
     models::{AUDIT_COLUMNS, AuditEvent},
-    pdf::{
+    modules::finalization::pdf::{
         self,
         certificate::{CertificateData, EventInfo, SignerInfo},
         stamp::StampField,

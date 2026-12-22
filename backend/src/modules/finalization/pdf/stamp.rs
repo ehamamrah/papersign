@@ -12,8 +12,11 @@ use lopdf::{Dictionary, Document, Object, ObjectId};
 
 use super::{
     font::{FontKind, FontSet},
-    geometry::{self, PageGeometry, Rect},
     writer::{self, Content, Rgb},
+};
+use crate::platform::{
+    pdf::geometry::{self, PageGeometry, Rect},
+    png_data_url,
 };
 
 const INK: Rgb = Rgb::hex(0x111827);
@@ -56,7 +59,7 @@ pub fn stamp_all(
             let rect = geo.display_rect(field.x, field.y, field.width, field.height);
             match field.field_type {
                 "signature" | "initials" => {
-                    let png = crate::services::signing::decode_data_url(field.value)
+                    let png = png_data_url::decode(field.value)
                         .context("stored signature is not a PNG data URL")?;
                     let (id, w, h) = writer::add_png(doc, &png)?;
                     let name = format!("PSImg{}_{}", id.0, id.1);
