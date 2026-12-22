@@ -1,6 +1,6 @@
 import { Check, X } from "lucide-react";
 import { Avatar } from "@/shared/ui/avatar";
-import type { Recipient } from "@/lib/api/types";
+import type { Recipient } from "@/entities/document/types";
 import { recipientStatusLabel } from "@/lib/format";
 import { cn } from "@/shared/lib/utils";
 

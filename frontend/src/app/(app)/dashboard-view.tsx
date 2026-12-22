@@ -1,10 +1,17 @@
 "use client";
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, FileUp, Plus, Search, SearchX, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DocumentRow } from "@/components/documents/document-row";
+import { DOCUMENT_STATUSES, type DocumentStatus, type DocumentSummary } from "@/entities/document/types";
+import { useAuth } from "@/entities/session";
+import { documentsApi } from "@/lib/api/documents";
+import { documentStatusTab } from "@/lib/format";
+import { errorMessage } from "@/shared/api";
+import { useDebouncedValue } from "@/shared/lib/hooks";
+import { cn } from "@/shared/lib/utils";
 import { Button, buttonClasses } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { useConfirm } from "@/shared/ui/confirm-dialog";
@@ -12,13 +19,6 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import { PageHeader } from "@/shared/ui/page-header";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { useToast } from "@/shared/ui/toaster";
-import { errorMessage } from "@/shared/api";
-import { documentsApi } from "@/lib/api/documents";
-import { DOCUMENT_STATUSES, type DocumentStatus, type DocumentSummary } from "@/lib/api/types";
-import { useAuth } from "@/lib/auth";
-import { documentStatusTab } from "@/lib/format";
-import { useDebouncedValue } from "@/shared/lib/hooks";
-import { cn } from "@/shared/lib/utils";
 
 const PER_PAGE = 20;
 

@@ -9,7 +9,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { useToast } from "@/shared/ui/toaster";
 import { errorMessage } from "@/shared/api";
 import { signingApi } from "@/lib/api/signing";
-import type { SigningSession } from "@/lib/api/types";
+import type { SigningSession } from "@/entities/document/types";
 import { cn } from "@/shared/lib/utils";
 
 function Screen({

@@ -10,7 +10,7 @@ import type {
   ListMeta,
   Recipient,
   RecipientInput,
-} from "./types";
+} from "@/entities/document/types";
 
 export const documentsApi = {
   list: (q: DocumentListQuery) =>

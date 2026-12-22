@@ -1,6 +1,11 @@
 "use client";
 
+import type { ProfileUpdate } from "@/features/profile/types";
 import { useState } from "react";
+import { useAuth } from "@/entities/session";
+import { updateProfile } from "@/features/profile/api";
+import { shortDate } from "@/lib/format";
+import { ApiError, errorMessage } from "@/shared/api";
 import { Avatar } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -8,11 +13,6 @@ import { Card, CardHeader } from "@/shared/ui/card";
 import { Field, Input } from "@/shared/ui/input";
 import { PageHeader } from "@/shared/ui/page-header";
 import { useToast } from "@/shared/ui/toaster";
-import { authApi } from "@/lib/api/auth";
-import { ApiError, errorMessage } from "@/shared/api";
-import type { ProfileUpdate } from "@/lib/api/types";
-import { useAuth } from "@/lib/auth";
-import { shortDate } from "@/lib/format";
 
 export function ProfileView() {
   const { user, setUser } = useAuth();
@@ -41,7 +41,7 @@ export function ProfileView() {
     if (emailChanged) Object.assign(body, { email: email.trim(), current_password: currentForDetails });
     setSaving("details");
     try {
-      const u = await authApi.updateProfile(body);
+      const u = await updateProfile(body);
       setUser(u);
       setCurrentForDetails("");
       toast.success("Profile updated");
@@ -63,7 +63,7 @@ export function ProfileView() {
     if (Object.keys(local).length) return;
     setSaving("password");
     try {
-      await authApi.updateProfile({ password: pw.next, current_password: pw.current });
+      await updateProfile({ password: pw.next, current_password: pw.current });
       setPw({ current: "", next: "", confirm: "" });
       toast.success("Password changed");
     } catch (err) {

@@ -1,8 +1,8 @@
 "use client";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
-import { AuthProvider } from "@/lib/auth";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { AuthProvider } from "@/entities/session";
 import { ApiError, setTransport } from "@/shared/api";
 import { ConfirmProvider } from "@/shared/ui/confirm-dialog";
 import { ToastProvider } from "@/shared/ui/toaster";

@@ -3,11 +3,11 @@
 import { ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useAuth } from "@/entities/session";
+import { ApiError, errorMessage } from "@/shared/api";
 import { Button } from "@/shared/ui/button";
 import { Field, Input } from "@/shared/ui/input";
 import { useToast } from "@/shared/ui/toaster";
-import { ApiError, errorMessage } from "@/shared/api";
-import { useAuth } from "@/lib/auth";
 
 export function SetupForm() {
   const { setup, needsSetup } = useAuth();

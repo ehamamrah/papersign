@@ -1,9 +1,13 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { KeyRound, MoreHorizontal, PencilLine, ShieldAlert, Trash2, UserPlus, Users, Wand2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/entities/session";
+import { type User, type UserRole, usersApi } from "@/entities/user";
+import { shortDate } from "@/lib/format";
+import { ApiError, errorMessage } from "@/shared/api";
 import { Avatar } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";
 import { Button, buttonClasses } from "@/shared/ui/button";
@@ -24,11 +28,6 @@ import { Select } from "@/shared/ui/select";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { SwitchRow } from "@/shared/ui/switch";
 import { useToast } from "@/shared/ui/toaster";
-import { ApiError, errorMessage } from "@/shared/api";
-import { usersApi } from "@/lib/api/users";
-import type { User, UserRole } from "@/lib/api/types";
-import { useAuth } from "@/lib/auth";
-import { shortDate } from "@/lib/format";
 
 function generatePassword() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";

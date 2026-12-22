@@ -1,4 +1,4 @@
-import type { FieldType } from "./api/types";
+import type { FieldType } from "@/entities/document/types";
 import { clamp } from "@/shared/lib/utils";
 
 /** Normalized box: fractions of the displayed page, origin top-left (see contracts README). */

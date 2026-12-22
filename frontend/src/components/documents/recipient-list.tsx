@@ -7,7 +7,7 @@ import { Button } from "@/shared/ui/button";
 import { useToast } from "@/shared/ui/toaster";
 import { errorMessage } from "@/shared/api";
 import { documentsApi } from "@/lib/api/documents";
-import type { Document, Recipient } from "@/lib/api/types";
+import type { Document, Recipient } from "@/entities/document/types";
 import type { RecipientColor } from "@/lib/colors";
 import { dateTime, relativeTime } from "@/lib/format";
 import { cn } from "@/shared/lib/utils";

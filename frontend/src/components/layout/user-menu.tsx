@@ -2,6 +2,8 @@
 
 import { ChevronsUpDown, LogOut, UserRound, Users } from "lucide-react";
 import Link from "next/link";
+import { useAuth } from "@/entities/session";
+import { cn } from "@/shared/lib/utils";
 import { Avatar } from "@/shared/ui/avatar";
 import {
   DropdownMenu,
@@ -11,8 +13,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-import { useAuth } from "@/lib/auth";
-import { cn } from "@/shared/lib/utils";
 
 export function UserMenu({ compact, className }: { compact?: boolean; className?: string }) {
   const { user, isAdmin, logout } = useAuth();

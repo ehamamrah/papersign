@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Dialog } from "@/shared/ui/dialog";
-import type { Field } from "@/lib/api/types";
+import type { Field } from "@/entities/document/types";
 import { fieldTypeLabel } from "@/lib/format";
 
 /** Phone-friendly editor for text/name/email/date fields: 16px+ input avoids iOS zoom. */

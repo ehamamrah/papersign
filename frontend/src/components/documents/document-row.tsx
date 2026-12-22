@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-import type { DocumentSummary } from "@/lib/api/types";
+import type { DocumentSummary } from "@/entities/document/types";
 import { plural, relativeTime } from "@/lib/format";
 import { cn } from "@/shared/lib/utils";
 import { RecipientStack, signingProgress } from "./recipient-stack";

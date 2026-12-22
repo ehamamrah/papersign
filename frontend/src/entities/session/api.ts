@@ -1,5 +1,6 @@
+import type { User } from "@/entities/user";
 import { request } from "@/shared/api";
-import type { AuthSuccess, LoginRequest, ProfileUpdate, SetupRequest, SetupStatus, User } from "./types";
+import type { AuthSuccess, LoginRequest, SetupRequest, SetupStatus } from "./types";
 
 export const authApi = {
   setupStatus: () => request<SetupStatus>("/setup", { auth: false }),
@@ -7,5 +8,4 @@ export const authApi = {
   login: (body: LoginRequest) => request<AuthSuccess>("/auth/login", { method: "POST", body, auth: false }),
   logout: () => request<void>("/auth/logout", { method: "DELETE" }),
   me: () => request<User>("/auth/me"),
-  updateProfile: (body: ProfileUpdate) => request<User>("/profile", { method: "PATCH", body }),
 };

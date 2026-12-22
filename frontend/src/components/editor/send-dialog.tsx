@@ -9,7 +9,7 @@ import { Textarea } from "@/shared/ui/input";
 import { SwitchRow } from "@/shared/ui/switch";
 import { ApiError, errorMessage, humanize } from "@/shared/api";
 import { documentsApi } from "@/lib/api/documents";
-import type { Document } from "@/lib/api/types";
+import type { Document } from "@/entities/document/types";
 import type { RecipientColor } from "@/lib/colors";
 import { plural } from "@/lib/format";
 

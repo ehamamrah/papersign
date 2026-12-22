@@ -1,5 +1,5 @@
 import { Badge, type BadgeTone } from "@/shared/ui/badge";
-import type { DocumentStatus, RecipientStatus } from "@/lib/api/types";
+import type { DocumentStatus, RecipientStatus } from "@/entities/document/types";
 import { documentStatusLabel, recipientStatusLabel } from "@/lib/format";
 
 export const documentTone: Record<DocumentStatus, BadgeTone> = {
