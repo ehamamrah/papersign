@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Avatar } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
 import { useToast } from "@/shared/ui/toaster";
-import { errorMessage } from "@/lib/api/client";
+import { errorMessage } from "@/shared/api/client";
 import { documentsApi } from "@/lib/api/documents";
 import type { Document, Recipient } from "@/lib/api/types";
 import type { RecipientColor } from "@/lib/colors";

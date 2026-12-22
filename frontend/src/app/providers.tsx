@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { ConfirmProvider } from "@/shared/ui/confirm-dialog";
 import { ToastProvider } from "@/shared/ui/toaster";
-import { ApiError } from "@/lib/api/client";
+import { ApiError } from "@/shared/api/client";
 import { AuthProvider } from "@/lib/auth";
 
 export function Providers({ children }: { children: React.ReactNode }) {

@@ -30,7 +30,7 @@ import { useConfirm } from "@/shared/ui/confirm-dialog";
 import { Dialog } from "@/shared/ui/dialog";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { useToast } from "@/shared/ui/toaster";
-import { ApiError, errorMessage } from "@/lib/api/client";
+import { ApiError, errorMessage } from "@/shared/api/client";
 import { documentsApi } from "@/lib/api/documents";
 import type { Document, FieldType } from "@/lib/api/types";
 import { colorMap, neutralColor } from "@/lib/colors";

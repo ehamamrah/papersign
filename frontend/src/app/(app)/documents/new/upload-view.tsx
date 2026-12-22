@@ -9,7 +9,7 @@ import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Field, Input } from "@/shared/ui/input";
 import { useToast } from "@/shared/ui/toaster";
-import { ApiError, errorMessage } from "@/lib/api/client";
+import { ApiError, errorMessage } from "@/shared/api/client";
 import { documentsApi } from "@/lib/api/documents";
 import { fileSize } from "@/lib/format";
 import { cn } from "@/shared/lib/utils";
