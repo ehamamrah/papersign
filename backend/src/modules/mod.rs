@@ -4,7 +4,7 @@
 //! ```text
 //! accounts, audit              → platform
 //! documents                    → accounts, audit
-//! signing                      → documents, accounts, audit
+//! signing                      → documents, audit
 //! finalization, notifications  → documents, accounts, audit
 //! ```
 //!
