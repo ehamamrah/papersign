@@ -7,6 +7,7 @@ use serde_json::json;
 use crate::{
     crypto,
     jobs::Job,
+    modules::accounts,
     modules::audit::{self, Actor},
     modules::documents::files,
     modules::finalization::pdf::{
@@ -27,7 +28,7 @@ pub async fn run(state: &AppState, document_id: i64) -> anyhow::Result<()> {
         tracing::info!(document_id, status = %document.status, "finalize skipped");
         return Ok(());
     }
-    let owner = documents::user(&mut conn, document.owner_id).await?;
+    let owner = accounts::get_user(&mut *conn, document.owner_id).await?;
     let recipients = documents::recipients(&mut conn, document.id).await?;
     let fields = documents::fields(&mut conn, document.id).await?;
     let events = audit::for_document(&mut *conn, document.id).await?;

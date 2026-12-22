@@ -13,14 +13,16 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use sqlx::{FromRow, PgConnection};
 use tokio::{
-    sync::{Notify, Semaphore, watch},
+    sync::{Semaphore, watch},
     task::JoinSet,
 };
 
 use crate::{
-    models::{RECIPIENT_COLUMNS, Recipient, USER_COLUMNS, User},
+    models::{RECIPIENT_COLUMNS, Recipient},
+    modules::accounts::{self, InvitationNotifier, User, UserContent},
     modules::audit::{self, Actor},
     modules::notifications::messages,
+    platform::jobs::WorkerSignal,
     services::documents,
     state::AppState,
 };
@@ -79,7 +81,7 @@ impl Job {
 /// Wakes the worker right after a job is committed.
 #[derive(Clone, Default)]
 pub struct JobQueue {
-    notify: Arc<Notify>,
+    pub signal: WorkerSignal,
 }
 
 impl JobQueue {
@@ -121,7 +123,7 @@ impl JobQueue {
 
     /// Call after committing the transaction that enqueued jobs.
     pub fn wake(&self) {
-        self.notify.notify_one();
+        self.signal.wake();
     }
 }
 
@@ -167,7 +169,7 @@ pub async fn run_worker(state: AppState, mut shutdown: watch::Receiver<bool>) {
         }
         drop(slot);
         tokio::select! {
-            _ = state.jobs.notify.notified() => {},
+            _ = state.jobs.signal.woken() => {},
             _ = tokio::time::sleep(Duration::from_secs(2)) => {},
             _ = shutdown.changed() => {},
         }
@@ -191,10 +193,7 @@ pub async fn run_maintenance(state: AppState, mut shutdown: watch::Receiver<bool
         }
         state.limiter.sweep();
         let result = async {
-            let sessions = sqlx::query("DELETE FROM sessions WHERE expires_at < now()")
-                .execute(&state.db)
-                .await?
-                .rows_affected();
+            let sessions = accounts::delete_expired_sessions(&state.db).await?;
             let done = sqlx::query("DELETE FROM jobs WHERE done_at < now() - interval '14 days'")
                 .execute(&state.db)
                 .await?
@@ -303,7 +302,7 @@ async fn perform(state: &AppState, job: Job) -> anyhow::Result<()> {
                 );
                 return Ok(());
             }
-            let owner = documents::user(&mut conn, document.owner_id).await?;
+            let owner = accounts::get_user(&mut *conn, document.owner_id).await?;
             let email = messages::signing_request(
                 composer, config, &document, &owner, &recipient, reminder,
             )?;
@@ -355,7 +354,7 @@ async fn perform(state: &AppState, job: Job) -> anyhow::Result<()> {
             let document = documents::get(&mut conn, recipient.document_id)
                 .await?
                 .context("document vanished")?;
-            let owner = documents::user(&mut conn, document.owner_id).await?;
+            let owner = accounts::get_user(&mut *conn, document.owner_id).await?;
             mail.send(messages::declined(composer, &document, &owner, &recipient)?)
                 .await?;
         }
@@ -369,7 +368,7 @@ async fn perform(state: &AppState, job: Job) -> anyhow::Result<()> {
             let Some(signed_path) = document.signed_path.clone() else {
                 anyhow::bail!("signed PDF not generated yet");
             };
-            let owner = documents::user(&mut conn, document.owner_id).await?;
+            let owner = accounts::get_user(&mut *conn, document.owner_id).await?;
             let recipients = documents::recipients(&mut conn, document.id).await?;
             let recipient = match recipient_id {
                 Some(id) => match recipients.iter().find(|r| r.id == id) {
@@ -396,11 +395,7 @@ async fn perform(state: &AppState, job: Job) -> anyhow::Result<()> {
             invited_by_name,
             invited_by_email,
         } => {
-            let user =
-                sqlx::query_as::<_, User>(sql!("SELECT {USER_COLUMNS} FROM users WHERE id = $1"))
-                    .bind(user_id)
-                    .fetch_optional(&mut *conn)
-                    .await?;
+            let user = accounts::find_user(&mut *conn, user_id).await?;
             if let Some(user) = user {
                 mail.send(messages::welcome(
                     composer,
@@ -423,4 +418,35 @@ async fn find_recipient(conn: &mut PgConnection, id: i64) -> sqlx::Result<Option
     .bind(id)
     .fetch_optional(conn)
     .await
+}
+
+#[async_trait::async_trait]
+impl InvitationNotifier for JobQueue {
+    async fn user_invited(
+        &self,
+        conn: &mut PgConnection,
+        user: &User,
+        invited_by: &User,
+    ) -> anyhow::Result<()> {
+        let job = Job::Welcome {
+            user_id: user.id,
+            invited_by_name: invited_by.name.clone(),
+            invited_by_email: invited_by.email.clone(),
+        };
+        self.enqueue(conn, &job).await
+    }
+}
+
+pub struct OwnedDocuments;
+
+#[async_trait::async_trait]
+impl UserContent for OwnedDocuments {
+    async fn reassign(&self, conn: &mut PgConnection, from: i64, to: i64) -> anyhow::Result<()> {
+        sqlx::query("UPDATE documents SET owner_id = $2, updated_at = now() WHERE owner_id = $1")
+            .bind(from)
+            .bind(to)
+            .execute(conn)
+            .await?;
+        Ok(())
+    }
 }

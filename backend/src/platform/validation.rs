@@ -136,12 +136,3 @@ pub fn validate_email(value: Option<&str>, errors: &mut Errors) -> Option<String
         Some(email)
     }
 }
-
-pub fn validate_password(value: &str, attr: &str, errors: &mut Errors) {
-    let len = value.chars().count();
-    if len < 8 {
-        errors.add(attr, "is too short (minimum is 8 characters)");
-    } else if len > 128 {
-        errors.add(attr, "is too long (maximum is 128 characters)");
-    }
-}

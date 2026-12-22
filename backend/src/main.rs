@@ -7,7 +7,6 @@ macro_rules! sql {
 }
 
 mod app;
-mod auth;
 mod jobs;
 mod models;
 mod modules;
@@ -56,7 +55,7 @@ async fn main() -> anyhow::Result<()> {
     let (shutdown_tx, shutdown_rx) = watch::channel(false);
     let worker = tokio::spawn(jobs::run_worker(state.clone(), shutdown_rx.clone()));
     tokio::spawn(jobs::run_maintenance(state.clone(), shutdown_rx.clone()));
-    crypto::warm_up().await;
+    modules::accounts::warm_up().await;
 
     let bind_addr = state.config.bind_addr;
     let router = app::router(state);
