@@ -1,80 +1,19 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CloudUpload, FileText, Lock, MousePointerClick, Send, X } from "lucide-react";
+import { ArrowLeft, Lock } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
-import { documentsApi } from "@/entities/document";
-import { ApiError, errorMessage } from "@/shared/api";
-import { fileSize } from "@/shared/lib/format";
-import { cn } from "@/shared/lib/utils";
-import { Button } from "@/shared/ui/button";
+import { useRef } from "react";
 import { Card } from "@/shared/ui/card";
-import { Field, Input } from "@/shared/ui/input";
-import { useToast } from "@/shared/ui/toaster";
-
-const MAX_BYTES = 20 * 1024 * 1024;
-
-function validate(file: File): string | null {
-  const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
-  if (!isPdf) return "Only PDF files are supported.";
-  if (file.size > MAX_BYTES) return `This file is ${fileSize(file.size)}. The maximum is 20 MB.`;
-  if (file.size === 0) return "This file is empty.";
-  return null;
-}
-
-const steps = [
-  { icon: <CloudUpload />, title: "Upload", text: "Add the PDF you need signed." },
-  { icon: <MousePointerClick />, title: "Place fields", text: "Add recipients and drag fields onto the pages." },
-  { icon: <Send />, title: "Send", text: "Everyone gets a secure link to sign on any device." },
-];
+import { useUpload } from "../model/use-upload";
+import { Dropzone } from "./dropzone";
+import { HowItWorks } from "./how-it-works";
+import { SelectedFile } from "./selected-file";
 
 export function UploadView() {
-  const router = useRouter();
-  const toast = useToast();
-  const qc = useQueryClient();
+  const u = useUpload();
+  const { file, error } = u;
   const inputRef = useRef<HTMLInputElement>(null);
-  const abortRef = useRef<AbortController | null>(null);
-  const [file, setFile] = useState<File | null>(null);
-  const [title, setTitle] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [dragging, setDragging] = useState(false);
-  const [progress, setProgress] = useState<number | null>(null);
-
-  function pick(f: File | undefined | null) {
-    if (!f) return;
-    const err = validate(f);
-    setError(err);
-    if (err) {
-      setFile(null);
-      return;
-    }
-    setFile(f);
-    setTitle(f.name.replace(/\.pdf$/i, "").slice(0, 200));
-  }
-
-  async function upload() {
-    if (!file) return;
-    const ctrl = new AbortController();
-    abortRef.current = ctrl;
-    setProgress(0);
-    setError(null);
-    try {
-      const doc = await documentsApi.upload(file, title.trim() || undefined, setProgress, ctrl.signal);
-      void qc.invalidateQueries({ queryKey: ["documents"] });
-      qc.setQueryData(["document", doc.id], doc);
-      router.push(`/documents/${doc.id}/edit`);
-    } catch (e) {
-      setProgress(null);
-      if (e instanceof DOMException && e.name === "AbortError") return;
-      if (e instanceof ApiError && e.details.file) setError(`File ${e.details.file[0]}.`);
-      else if (e instanceof ApiError && e.details.title) setError(`Title ${e.details.title[0]}.`);
-      else toast.error("Upload failed", errorMessage(e));
-    }
-  }
-
-  const uploading = progress !== null;
+  const browse = () => inputRef.current?.click();
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -91,102 +30,18 @@ export function UploadView() {
 
       <Card className="p-5 sm:p-6">
         {!file ? (
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={() => inputRef.current?.click()}
-            onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && inputRef.current?.click()}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragging(true);
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDragging(false);
-              pick(e.dataTransfer.files?.[0]);
-            }}
-            className={cn(
-              "flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-14 text-center transition-colors focus-visible:outline-offset-4",
-              dragging ? "border-brand-400 bg-brand-50/70" : "border-slate-200 bg-slate-50/50 hover:border-brand-300 hover:bg-brand-50/30",
-            )}
-          >
-            <div
-              className={cn(
-                "mb-4 flex size-14 items-center justify-center rounded-2xl bg-white shadow-raised ring-1 ring-slate-200/70 transition-transform",
-                dragging && "scale-110",
-              )}
-            >
-              <CloudUpload className="size-6 text-brand-600" />
-            </div>
-            <p className="text-[15px] font-medium text-slate-900">
-              <span className="sm:hidden">Choose a PDF</span>
-              <span className="hidden sm:inline">
-                Drop your PDF here, or <span className="text-brand-600">browse files</span>
-              </span>
-            </p>
-            <p className="mt-1 text-sm text-slate-500">PDF only · up to 20 MB</p>
-          </div>
+          <Dropzone onBrowse={browse} onDrop={u.pick} />
         ) : (
-          <div className="space-y-5">
-            <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-500 ring-1 ring-rose-100">
-                <FileText className="size-5" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-slate-900">{file.name}</p>
-                <p className="text-xs text-slate-500">{fileSize(file.size)}</p>
-              </div>
-              {!uploading ? (
-                <Button variant="ghost" size="icon-sm" onClick={() => setFile(null)} aria-label="Remove file">
-                  <X />
-                </Button>
-              ) : null}
-            </div>
-
-            <Field label="Document title" hint="Recipients will see this in emails and on the signing page.">
-              {(p) => (
-                <Input
-                  {...p}
-                  value={title}
-                  maxLength={200}
-                  disabled={uploading}
-                  onChange={(e) => setTitle(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && void upload()}
-                />
-              )}
-            </Field>
-
-            {uploading ? (
-              <div className="space-y-2" aria-live="polite">
-                <div className="flex justify-between text-xs font-medium text-slate-600">
-                  <span>{progress < 1 ? "Uploading…" : "Processing…"}</span>
-                  <span className="tabular-nums">{Math.round(progress * 100)}%</span>
-                </div>
-                <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-                  <div
-                    className="h-full rounded-full bg-brand-600 transition-[width] duration-200"
-                    style={{ width: `${Math.max(4, progress * 100)}%` }}
-                  />
-                </div>
-              </div>
-            ) : null}
-
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              {uploading ? (
-                <Button variant="outline" onClick={() => abortRef.current?.abort()}>
-                  Cancel
-                </Button>
-              ) : (
-                <Button variant="outline" onClick={() => inputRef.current?.click()}>
-                  Choose another file
-                </Button>
-              )}
-              <Button onClick={() => void upload()} loading={uploading} disabled={!title.trim()}>
-                Continue
-              </Button>
-            </div>
-          </div>
+          <SelectedFile
+            file={file}
+            title={u.title}
+            progress={u.progress}
+            onTitle={u.setTitle}
+            onSubmit={() => void u.upload()}
+            onCancel={u.cancel}
+            onBrowse={browse}
+            onRemove={u.clear}
+          />
         )}
         {error ? (
           <p role="alert" className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">
@@ -200,32 +55,13 @@ export function UploadView() {
           className="sr-only"
           tabIndex={-1}
           onChange={(e) => {
-            pick(e.target.files?.[0]);
+            u.pick(e.target.files?.[0]);
             e.target.value = "";
           }}
         />
       </Card>
 
-      <ol className="grid gap-3 sm:grid-cols-3">
-        {steps.map((s, i) => (
-          <li key={s.title} className="flex gap-3 rounded-xl p-2 sm:flex-col sm:gap-2">
-            <span
-              className={cn(
-                "flex size-9 shrink-0 items-center justify-center rounded-xl [&_svg]:size-4",
-                i === 0 ? "bg-brand-600 text-white" : "bg-slate-200/60 text-slate-500",
-              )}
-            >
-              {s.icon}
-            </span>
-            <span>
-              <span className="block text-sm font-medium text-slate-900">
-                {i + 1}. {s.title}
-              </span>
-              <span className="block text-[13px] text-slate-500">{s.text}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
+      <HowItWorks />
       <p className="flex items-center justify-center gap-1.5 text-xs text-slate-400">
         <Lock className="size-3.5" /> Files stay on your PaperSign server.
       </p>
