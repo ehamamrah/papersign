@@ -7,17 +7,14 @@ use serde_json::json;
 use crate::{
     crypto,
     jobs::Job,
-    models::{AUDIT_COLUMNS, AuditEvent},
+    modules::audit::{self, Actor},
     modules::documents::files,
     modules::finalization::pdf::{
         self,
         certificate::{CertificateData, EventInfo, SignerInfo},
         stamp::StampField,
     },
-    services::{
-        audit::{self, Actor},
-        documents,
-    },
+    services::documents,
     state::AppState,
 };
 
@@ -33,12 +30,7 @@ pub async fn run(state: &AppState, document_id: i64) -> anyhow::Result<()> {
     let owner = documents::user(&mut conn, document.owner_id).await?;
     let recipients = documents::recipients(&mut conn, document.id).await?;
     let fields = documents::fields(&mut conn, document.id).await?;
-    let events = sqlx::query_as::<_, AuditEvent>(sql!(
-        "SELECT {AUDIT_COLUMNS} FROM audit_events WHERE document_id = $1 ORDER BY created_at, id"
-    ))
-    .bind(document.id)
-    .fetch_all(&mut *conn)
-    .await?;
+    let events = audit::for_document(&mut *conn, document.id).await?;
     drop(conn);
 
     let original = state.storage.read(&document.original_path).await?;

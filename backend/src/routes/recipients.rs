@@ -12,13 +12,11 @@ use crate::{
     crypto,
     error::{AppError, AppResult},
     jobs::Job,
-    models::{Document, RECIPIENT_COLUMNS, Recipient, RecipientJson},
+    models::{Document, RECIPIENT_COLUMNS, Recipient, RecipientJson, user_actor},
+    modules::audit,
     platform::http::input::JsonObject,
     platform::validation::{Errors, as_i64, opt_string, validate_email, validate_name},
-    services::{
-        audit::{self, Actor},
-        documents,
-    },
+    services::documents,
     state::AppState,
 };
 
@@ -217,7 +215,7 @@ pub async fn remind(
         audit::Event {
             document_id: doc.id,
             action: "reminder_sent",
-            actor: &Actor::user(&user),
+            actor: &user_actor(&user),
             recipient_id: Some(recipient.id),
             client: Some(&client),
             metadata: json!({ "recipient_name": recipient.name, "recipient_email": recipient.email }),
