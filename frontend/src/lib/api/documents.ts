@@ -1,4 +1,4 @@
-import { downloadFile, request, requestBinary, requestList } from "@/shared/api/client";
+import { downloadFile, request, requestBinary, requestList } from "@/shared/api";
 import type {
   AuditEvent,
   Document,

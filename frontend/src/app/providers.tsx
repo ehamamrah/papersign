@@ -4,8 +4,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { ConfirmProvider } from "@/shared/ui/confirm-dialog";
 import { ToastProvider } from "@/shared/ui/toaster";
-import { ApiError } from "@/shared/api/client";
+import { mockTransport } from "@/mocks";
+import { ApiError, setTransport } from "@/shared/api";
 import { AuthProvider } from "@/lib/auth";
+
+// Dev-only mock backend (NEXT_PUBLIC_MOCK_API=true with `next dev`). The condition is a literal `false`
+// in production builds, so the bundler drops the mock entirely.
+if (process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_MOCK_API === "true") {
+  setTransport(mockTransport);
+}
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [client] = useState(

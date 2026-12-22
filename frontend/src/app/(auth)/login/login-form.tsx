@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Field, Input } from "@/shared/ui/input";
-import { errorMessage } from "@/shared/api/client";
+import { errorMessage } from "@/shared/api";
 import { safeNext, useAuth } from "@/lib/auth";
 
 export function LoginForm() {

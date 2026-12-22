@@ -18,7 +18,7 @@ import { Button } from "@/shared/ui/button";
 import { Dialog } from "@/shared/ui/dialog";
 import { Textarea } from "@/shared/ui/input";
 import { useToast } from "@/shared/ui/toaster";
-import { ApiError, errorMessage } from "@/shared/api/client";
+import { ApiError, errorMessage } from "@/shared/api";
 import { signingApi } from "@/lib/api/signing";
 import type { Field, SigningSession } from "@/lib/api/types";
 import { todayISO } from "@/lib/format";

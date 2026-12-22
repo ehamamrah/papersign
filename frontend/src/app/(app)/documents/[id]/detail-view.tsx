@@ -40,7 +40,7 @@ import {
 import { EmptyState } from "@/shared/ui/empty-state";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { useToast } from "@/shared/ui/toaster";
-import { errorMessage } from "@/shared/api/client";
+import { errorMessage } from "@/shared/api";
 import { documentsApi } from "@/lib/api/documents";
 import type { Document } from "@/lib/api/types";
 import { colorMap, neutralColor } from "@/lib/colors";
