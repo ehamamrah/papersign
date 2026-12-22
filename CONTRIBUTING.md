@@ -31,7 +31,8 @@ Frontend-only work doesn't need the backend: `NEXT_PUBLIC_MOCK_API=true npm run 
 
 ## Project layout
 
-- `backend/`: Rust (Axum, SQLx). See [backend/README.md](backend/README.md).
+- `backend/`: Rust (Axum, SQLx), a modular monolith: each module in `src/modules/` owns its
+  tables and exposes a small public API. See [backend/README.md](backend/README.md).
 - `frontend/`: Next.js, React, Tailwind. See [frontend/README.md](frontend/README.md).
 - `contracts/openapi.yaml`: **the** API between the two. If your change alters a request or
   response, update the contract and add an entry to `contracts/CHANGELOG.md` in the same PR.
@@ -42,7 +43,7 @@ Frontend-only work doesn't need the backend: `NEXT_PUBLIC_MOCK_API=true npm run 
 1. Fork, then branch from `main` (`fix/…`, `feat/…`, `docs/…`).
 2. Keep PRs focused: one fix or feature each. Small PRs get reviewed faster.
 3. Make sure checks pass locally:
-   - backend: `cargo fmt && cargo clippy -- -D warnings`
+   - backend: `cargo fmt && cargo clippy -- -D warnings && scripts/check-boundaries.sh`
    - frontend: `npm run lint && npm run typecheck`
 4. Use [Conventional Commits](https://www.conventionalcommits.org/) messages, e.g.
    `fix(backend): reject empty signature images`, `feat(frontend): keyboard shortcut for zoom`.

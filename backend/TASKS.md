@@ -79,4 +79,4 @@ step and push the branch after each phase (see AGENT.md "Git").
 - [x] Ports and document events, wired in `app/mod.rs`; no shared `AppState`
 - [x] `scripts/check-boundaries.sh`
 - [x] Same behaviour as before, compared end to end against the previous binary
-- [ ] Run `scripts/check-boundaries.sh` in CI
+- [x] Run `scripts/check-boundaries.sh` in CI
