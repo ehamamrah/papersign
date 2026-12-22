@@ -8,16 +8,14 @@ use axum::{
 };
 use serde_json::json;
 
-use super::{
-    data,
-    documents::{content_disposition, pdf_response},
-};
+use super::data;
 use crate::{
     client::ClientInfo,
     error::{AppError, AppResult},
     input::{Errors, JsonObject, opt_string},
     jobs::Job,
     models::{Document, Recipient},
+    platform::http::files::{content_disposition, pdf_response},
     services::{
         audit::{self, Actor},
         documents, send,

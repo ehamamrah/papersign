@@ -8,23 +8,20 @@ macro_rules! sql {
 
 mod app;
 mod auth;
-mod client;
-mod config;
-mod crypto;
-mod db;
-mod error;
-mod input;
 mod jobs;
 mod mail;
 mod models;
 mod pdf;
-mod ratelimit;
+mod platform;
 mod routes;
 mod services;
 mod state;
-mod storage;
-mod timefmt;
 
+use platform::{
+    config, crypto, db, error,
+    http::{client, input},
+    ratelimit, storage, timefmt,
+};
 use std::{net::SocketAddr, sync::Arc, time::Duration};
 
 use anyhow::Context;

@@ -7,7 +7,7 @@ use axum::{
 };
 use serde_json::{Map, Value};
 
-use crate::error::{AppError, Details};
+use crate::platform::error::{AppError, Details};
 
 /// A JSON object body. An empty body is treated as `{}` (for optional bodies such
 /// as `/void` and `/decline`).
