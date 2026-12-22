@@ -9,7 +9,6 @@ macro_rules! sql {
 mod app;
 mod auth;
 mod jobs;
-mod mail;
 mod models;
 mod modules;
 mod platform;
@@ -29,7 +28,8 @@ use tokio::sync::watch;
 use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
 
 use crate::{
-    config::Config, jobs::JobQueue, ratelimit::RateLimiter, state::AppState, storage::LocalStorage,
+    config::Config, jobs::JobQueue, modules::notifications::composer::Composer,
+    ratelimit::RateLimiter, state::AppState, storage::LocalStorage,
 };
 
 #[tokio::main]
@@ -45,14 +45,16 @@ async fn main() -> anyhow::Result<()> {
     tracing::info!("database ready, migrations applied");
     let storage = Arc::new(LocalStorage::new(config.storage_dir.clone()).await?);
 
-    let mailer = mail::Mailer::new(&config)?;
+    let composer = Composer::new(&config.mail_from, &config.app_url)?;
+    let mail = platform::mail::transport(config.smtp.as_ref())?;
     let state = AppState {
         db,
         config: Arc::new(config),
         storage,
         limiter: Arc::new(RateLimiter::default()),
         jobs: JobQueue::default(),
-        mailer: Arc::new(mailer),
+        composer: Arc::new(composer),
+        mail,
     };
 
     let (shutdown_tx, shutdown_rx) = watch::channel(false);
