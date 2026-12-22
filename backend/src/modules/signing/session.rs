@@ -2,7 +2,6 @@
 
 use serde::Serialize;
 
-use crate::modules::accounts::User;
 use crate::modules::documents::{
     Document, DocumentStatus, Field, FieldJson, Recipient, RecipientStatus, SigningBlock,
 };
@@ -35,7 +34,12 @@ pub struct SigningSession {
 }
 
 impl SigningSession {
-    pub fn new(recipient: Recipient, document: Document, owner: User, fields: &[Field]) -> Self {
+    pub fn new(
+        recipient: Recipient,
+        document: Document,
+        owner_name: String,
+        fields: &[Field],
+    ) -> Self {
         let reason = recipient.signing_block(&document);
         Self {
             fields: fields
@@ -49,7 +53,7 @@ impl SigningSession {
                 title: document.title,
                 message: document.message,
                 page_count: document.page_count,
-                owner_name: owner.name,
+                owner_name,
                 status: document.status,
             },
             recipient: SessionRecipient {

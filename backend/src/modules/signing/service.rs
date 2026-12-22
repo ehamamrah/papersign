@@ -1,7 +1,6 @@
 use sqlx::{PgPool, Postgres, Transaction};
 
 use super::{session::SigningSession, submission};
-use crate::modules::accounts;
 use crate::modules::documents::{
     Document, Recipient, SigningBlock, SigningDesk, Turn, TurnLock, parse_reason,
 };
@@ -128,8 +127,13 @@ impl Signing {
     }
 
     async fn session(&self, recipient: Recipient, document: Document) -> AppResult<SigningSession> {
-        let owner = accounts::get_user(&self.db, document.owner_id).await?;
+        let sender_name = self.desk.sender_name(&document).await?;
         let fields = self.desk.fields(&recipient).await?;
-        Ok(SigningSession::new(recipient, document, owner, &fields))
+        Ok(SigningSession::new(
+            recipient,
+            document,
+            sender_name,
+            &fields,
+        ))
     }
 }

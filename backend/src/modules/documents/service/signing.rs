@@ -5,6 +5,7 @@ use serde_json::json;
 use sqlx::{PgConnection, PgPool};
 
 use super::{lifecycle::notify_next_group, reason_metadata};
+use crate::modules::accounts;
 use crate::modules::audit;
 use crate::modules::documents::{
     domain::{Document, Field, Recipient, recipient_actor},
@@ -66,6 +67,12 @@ impl SigningDesk {
     /// The fields this recipient fills in.
     pub async fn fields(&self, recipient: &Recipient) -> AppResult<Vec<Field>> {
         Ok(fields::of_recipient(&self.db, recipient.id).await?)
+    }
+
+    /// Who asked for the signatures.
+    pub async fn sender_name(&self, document: &Document) -> AppResult<String> {
+        let owner = accounts::get_user(&self.db, document.owner_id).await?;
+        Ok(owner.name)
     }
 
     /// Records that the recipient opened their link, the first time they do so
