@@ -1,7 +1,7 @@
 # Backend Tasks (Rust)
 
 Check items off as you go. Add new tasks under the right phase. Commit after each meaningful
-step and push after each phase (see AGENT.md "Git").
+step and push the branch after each phase (see AGENT.md "Git").
 
 ## 1. Foundation
 - [x] `cargo new` (bin) in this folder; keep AGENT.md/PLAN.md/TASKS.md; `.gitignore` (`target/`, `.env`, `data/`)
@@ -70,3 +70,13 @@ step and push after each phase (see AGENT.md "Git").
 - [x] Email HTML escaping keeps URLs readable; `nl2br` filter for the sender's message
 - [x] Docker build: invalidate the dummy-main fingerprint so the real binary is built
 - [x] `healthcheck` subcommand for the runtime image
+
+## 11. Modular monolith
+- [x] `platform/`: technical code only; `FileStorage` and `MailTransport` traits
+- [x] Job queue that knows no job kind (`Job`, `JobHandler`, `JobRegistry`); kinds and payloads unchanged
+- [x] `audit`, `accounts`, `documents`, `signing`, `finalization`, `notifications`, each owning its tables
+- [x] Status machine in `documents/status.rs`
+- [x] Ports and document events, wired in `app/mod.rs`; no shared `AppState`
+- [x] `scripts/check-boundaries.sh`
+- [x] Same behaviour as before, compared end to end against the previous binary
+- [ ] Run `scripts/check-boundaries.sh` in CI

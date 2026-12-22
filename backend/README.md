@@ -25,7 +25,7 @@ The server listens on `:8000`. Migrations run automatically on boot. In debug bu
 allows `http://localhost:3000`, so the Next.js dev server can call the API directly. It
 normally proxies `/api` instead.
 
-Before committing, run `cargo fmt` and `cargo clippy -- -D warnings`.
+Before committing, run `cargo fmt`, `cargo clippy -- -D warnings` and `scripts/check-boundaries.sh`.
 
 ## Docker
 
@@ -61,27 +61,102 @@ See `../docker-compose.yml` for the full stack (db, backend, frontend, nginx pro
 
 ## Architecture
 
+A **modular monolith**: one crate and one binary, split into business modules that own their
+tables and talk to each other only through small public interfaces.
+
 ```
 src/
-  main.rs            boot: config, tracing, DB + migrations, job worker, graceful shutdown
-  app.rs             router, request ids, request logging (signing tokens redacted), CORS, /health
-  config.rs          environment variables
-  error.rs           AppError → {"error":{code,message,details}} with the contract's status codes
-  input.rs           JSON body extractor + per-attribute validation helpers
-  auth.rs            bearer sessions (sha256 digests stored), AuthUser / AdminUser extractors
-  crypto.rs          random tokens, HMAC signing tokens, Argon2id passwords
-  client.rs          client IP (forwarding headers trusted only from private/loopback peers) + user agent
-  ratelimit.rs       in-memory fixed-window limiter (login, setup, /api/sign/*, reminders, uploads)
-  models.rs          rows and their contract JSON shapes
-  routes/            setup, auth, users, documents, recipients, fields, signing
-  services/          audit log, document loading/visibility, send, signing rules, finalize
-  jobs.rs            Postgres-backed job queue and worker
-  mail/              lettre SMTP transport, minijinja HTML + text templates
-  pdf/               geometry, stamping, certificate, embedded fonts, content-stream writer
-  storage.rs         atomic file writes under STORAGE_DIR
+  main.rs            boot only: config, tracing, database, start and stop
+  app/               composition root: builds the modules, connects their ports, merges routers,
+                     registers job handlers; request logging, CORS, /health, housekeeping loop
+  platform/          technical code that knows nothing about the business
+    config, db, error, crypto, storage, ratelimit, timefmt, validation, png_data_url
+    http/            response envelope, JSON extractor, client IP + user agent, PDF streaming
+    jobs/            the queue, the worker and the JobHandler registry
+    mail             SMTP transport (or log only)
+    pdf/             reading PDFs: load, inspect an upload, page geometry
+  modules/
+    accounts/        users, sessions, first-run setup, login, profile, team; AuthUser extractor
+    audit/           the audit trail: write and read
+    documents/       documents, recipients, fields, listing, uploads, the status machine
+    signing/         public /sign/{token} pages: session, submission validation, sign, decline
+    finalization/    the signed PDF: stamping, certificate, its job
+    notifications/   emails: which event sends what, the jobs, texts and templates
 migrations/          SQL, embedded with sqlx::migrate!
 fonts/               DejaVu Sans (Bitstream Vera license), embedded into the binary
+scripts/             check-boundaries.sh
 ```
+
+**Dependencies** only point down, without cycles:
+
+```
+app (composition root) ──▶ everything
+
+signing    finalization    notifications
+   └─────────────┼───────────────┘
+                 ▼
+             documents
+              │     │
+              ▼     ▼
+         accounts  audit
+              └──┬──┘
+                 ▼
+             platform
+```
+
+`signing` uses only `documents` (and may use `audit`). `finalization` and `notifications` may also
+use `accounts` and `audit`. They don't know each other or `signing`.
+
+**Table ownership.** SQL on a table is written only in the module that owns it. Others call that
+module's functions.
+
+| Module | Tables |
+|---|---|
+| `accounts` | `users`, `sessions` |
+| `audit` | `audit_events` |
+| `documents` | `documents`, `recipients`, `fields` |
+| `platform/jobs` | `jobs` |
+
+**Inside a module**, submodules are private and `mod.rs` re-exports what others may use, so the
+compiler enforces the interface. The usual files are `http` (extract, call one service, respond),
+`service` (use cases: transactions and rules), `repo` (SQL), `domain` (types) and `dto` (JSON).
+Small modules have fewer. A service takes the raw JSON object when a 404 or 409 must be reported
+before invalid input.
+
+**Status changes.** `documents/status.rs` holds the `DocumentStatus` and `RecipientStatus` enums
+and every rule about which change is allowed. `signing` never writes a status: it asks the
+`SigningDesk` of `documents`, which hands out a `Turn` only while the document is locked and the
+recipient may sign.
+
+**Ports.** A module that needs something from a module it must not depend on defines a trait, and
+`app/mod.rs` plugs in the implementation. All of them run inside the caller's transaction.
+
+| Trait | Defined by | Implemented by | Why |
+|---|---|---|---|
+| `DocumentSubscriber` | `documents` | `notifications`, `finalization` | Queue emails and the PDF job when a document changes |
+| `SignedFileListener` | `finalization` | adapter in `app` → `notifications` | Queue completion emails once the signed PDF exists |
+| `UserContent` | `accounts` | `documents` | Reassign documents before a user is deleted |
+| `InvitationNotifier` | `accounts` | `notifications` | Queue the welcome email |
+| `JobHandler` | `platform/jobs` | `notifications`, `finalization` | Run a job without the worker knowing its kind |
+| `FileStorage`, `MailTransport` | `platform` | `platform` | Swap the disk or SMTP for something else |
+
+Repositories are plain functions: they have one implementation, so a trait would add nothing.
+
+### Extending it
+
+- **A module:** create `src/modules/<name>/` with private submodules, a `Deps` struct and a
+  `router(deps)`; add it to `modules/mod.rs`, wire it in `app/mod.rs`, and declare its allowed
+  dependencies (and tables) at the top of `scripts/check-boundaries.sh`.
+- **A job:** define a payload struct and implement `Job` for it (kind and max attempts), implement
+  `JobHandler`, and register it in the module's `register_jobs`. Insert it with
+  `jobs::enqueue(&mut tx, &job)` and call `WorkerSignal::wake()` after the commit. Queued rows
+  outlive deployments, so never rename a kind or a payload field.
+- **A document event:** add a variant to `DocumentEvent`, publish it in the transaction that makes
+  the change, and handle it in the subscribers. They must only do quick database work.
+
+Run `scripts/check-boundaries.sh` before committing. It fails on a forbidden dependency, on SQL
+against another module's table and on a public submodule. It reads text, not Rust: a table named in
+a comma join or through a constant goes unnoticed.
 
 **Data and security.**
 - Every document query is scoped: members see only their own documents, admins see all.

@@ -7,10 +7,9 @@ browser ──▶ proxy (nginx :80) ──┬── /api/*  ──▶ backend  (
                                 └── /*      ──▶ frontend (Next.js :3000)
 
 backend
-  ├ axum router (/api/..., /health)
-  ├ services: send, signing, finalize
-  ├ jobs worker (tokio task, polls `jobs` table): send_email, finalize_document
-  ├ pdf: stamp + certificate
+  ├ app: composition root, axum router (/api/..., /health)
+  ├ modules: accounts, audit, documents, signing, finalization, notifications
+  ├ platform: jobs worker (tokio task, polls `jobs` table), storage, mail, http, pdf reading
   ├─▶ PostgreSQL (sqlx, embedded migrations)
   └─▶ STORAGE_DIR (/data volume): originals, signed PDFs
 ```
@@ -88,3 +87,9 @@ Lookup: `sha256(presented)` → recipients by digest.
   that the Docker `HEALTHCHECK` runs.
 - **Owner completion email**: its button links to `APP_URL`,
   because frontend routes other than `/sign/:token` are not part of the contract.
+- **Structure**: the first version was layered (`routes`, `services`, `models`) with most SQL and
+  business rules in the route handlers and no owner per table. It is now a modular monolith; the
+  modules, their dependencies and how to extend them are described in `README.md`. It stays one
+  crate: private submodules and `scripts/check-boundaries.sh` enforce the boundaries, and a cargo
+  workspace can come later if compile times or teams ask for it. The HTTP API, schema, job kinds
+  and job payloads didn't change.
