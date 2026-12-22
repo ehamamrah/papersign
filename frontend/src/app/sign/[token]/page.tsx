@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { SigningSkeleton } from "@/components/signing/states";
-import { SignView } from "./sign-view";
+import { SigningSkeleton, SignView } from "@/features/signing";
 
 // Fully client-rendered: the token is only known at request time and all data loads in the browser.
 export const instant = false;

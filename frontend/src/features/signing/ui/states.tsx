@@ -3,8 +3,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, CheckCircle2, Clock, Download, FileQuestion, Hourglass, Loader2, XCircle } from "lucide-react";
 import { useState } from "react";
-import { signingApi } from "@/features/signing/api";
-import type { SigningSession } from "@/features/signing/types";
+import { signingApi } from "../api";
+import type { SigningSession } from "../types";
 import { errorMessage } from "@/shared/api";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";

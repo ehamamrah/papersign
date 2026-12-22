@@ -11,7 +11,7 @@ import type {
   RecipientStatus,
 } from "@/entities/document";
 import type { User } from "@/entities/user";
-import type { SigningSession } from "@/features/signing/types";
+import type { SigningSession } from "@/features/signing";
 import { ApiError, type RequestOptions } from "@/shared/api";
 
 type MockRecipient = Recipient & { token: string };
