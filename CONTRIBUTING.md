@@ -33,7 +33,8 @@ Frontend-only work doesn't need the backend: `NEXT_PUBLIC_MOCK_API=true npm run 
 
 - `backend/`: Rust (Axum, SQLx), a modular monolith: each module in `src/modules/` owns its
   tables and exposes a small public API. See [backend/README.md](backend/README.md).
-- `frontend/`: Next.js, React, Tailwind. See [frontend/README.md](frontend/README.md).
+- `frontend/`: Next.js, React, Tailwind, in feature modules (`app → features → entities → shared`,
+  enforced by ESLint). See [frontend/README.md](frontend/README.md).
 - `contracts/openapi.yaml`: **the** API between the two. If your change alters a request or
   response, update the contract and add an entry to `contracts/CHANGELOG.md` in the same PR.
 - `proxy/`: nginx edge proxy.
