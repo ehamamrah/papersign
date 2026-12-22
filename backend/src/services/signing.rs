@@ -12,6 +12,7 @@ use crate::{
     crypto,
     error::Details,
     models::{Document, Field, FieldJson, RECIPIENT_COLUMNS, Recipient},
+    modules::accounts,
     platform::png_data_url,
     services::documents,
 };
@@ -103,7 +104,7 @@ pub async fn session(
     recipient: &Recipient,
     document: &Document,
 ) -> sqlx::Result<SigningSession> {
-    let owner = documents::user(conn, document.owner_id).await?;
+    let owner = accounts::get_user(&mut *conn, document.owner_id).await?;
     let fields = recipient_fields(conn, recipient.id).await?;
     let reason = blocked_reason(recipient, document);
     Ok(SigningSession {

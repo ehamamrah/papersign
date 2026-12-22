@@ -1,4 +1,4 @@
-use std::time::Duration;
+use std::{sync::Arc, time::Duration};
 
 use axum::{
     Json, Router,
@@ -17,7 +17,12 @@ use tower_http::{
 };
 use tracing::Level;
 
-use crate::{error::AppError, state::AppState};
+use crate::{
+    error::AppError,
+    jobs::OwnedDocuments,
+    modules::accounts::{self, Accounts},
+    state::AppState,
+};
 
 const REQUEST_ID: HeaderName = HeaderName::from_static("x-request-id");
 
@@ -28,7 +33,7 @@ pub fn router(state: AppState) -> Router {
 
     Router::new()
         .route("/health", get(health))
-        .nest("/api", api)
+        .nest("/api", api.merge(accounts_router(&state)))
         .fallback(api_not_found)
         .layer(DefaultBodyLimit::max(1024 * 1024))
         .layer(
@@ -131,6 +136,17 @@ async fn health(State(state): State<AppState>) -> Response {
                 .into_response()
         }
     }
+}
+
+fn accounts_router(state: &AppState) -> Router<AppState> {
+    accounts::router(Accounts::new(accounts::Deps {
+        db: state.db.clone(),
+        limiter: state.limiter.clone(),
+        worker: state.jobs.signal.clone(),
+        content: Arc::new(OwnedDocuments),
+        invitations: Arc::new(state.jobs.clone()),
+    }))
+    .with_state(())
 }
 
 async fn api_not_found() -> AppError {

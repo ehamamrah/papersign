@@ -4,27 +4,15 @@ use serde::Serialize;
 use sqlx::FromRow;
 use time::OffsetDateTime;
 
-use crate::{config::Config, crypto, modules::audit::Actor, timefmt};
+use crate::{
+    config::Config,
+    crypto,
+    modules::accounts::{User, UserRef},
+    modules::audit::Actor,
+    timefmt,
+};
 
 // ------------------------------------------------------------------ rows
-
-#[derive(Debug, Clone, FromRow)]
-pub struct User {
-    pub id: i64,
-    pub name: String,
-    pub email: String,
-    pub password_hash: String,
-    pub role: String,
-    pub created_at: OffsetDateTime,
-}
-
-impl User {
-    pub fn is_admin(&self) -> bool {
-        self.role == "admin"
-    }
-}
-
-pub const USER_COLUMNS: &str = "id, name, email, password_hash, role, created_at";
 
 #[derive(Debug, Clone, FromRow)]
 pub struct Document {
@@ -152,35 +140,6 @@ pub const DOCUMENT_STATUSES: [&str; 5] = ["draft", "sent", "completed", "decline
 // ------------------------------------------------------------------ JSON
 
 #[derive(Serialize)]
-pub struct UserJson {
-    pub id: i64,
-    pub name: String,
-    pub email: String,
-    pub role: String,
-    #[serde(with = "timefmt")]
-    pub created_at: OffsetDateTime,
-}
-
-impl From<&User> for UserJson {
-    fn from(u: &User) -> Self {
-        Self {
-            id: u.id,
-            name: u.name.clone(),
-            email: u.email.clone(),
-            role: u.role.clone(),
-            created_at: u.created_at,
-        }
-    }
-}
-
-#[derive(Serialize, Clone, FromRow)]
-pub struct OwnerRef {
-    pub id: i64,
-    pub name: String,
-    pub email: String,
-}
-
-#[derive(Serialize)]
 pub struct RecipientJson {
     pub id: i64,
     pub name: String,
@@ -258,7 +217,7 @@ pub struct DocumentSummaryJson {
     pub title: String,
     pub status: String,
     pub page_count: i32,
-    pub owner: OwnerRef,
+    pub owner: UserRef,
     pub recipients: Vec<RecipientJson>,
     #[serde(with = "timefmt")]
     pub created_at: OffsetDateTime,
@@ -272,7 +231,7 @@ pub struct DocumentSummaryJson {
 }
 
 impl DocumentSummaryJson {
-    pub fn new(d: &Document, owner: OwnerRef, recipients: &[Recipient], config: &Config) -> Self {
+    pub fn new(d: &Document, owner: UserRef, recipients: &[Recipient], config: &Config) -> Self {
         Self {
             id: d.id,
             title: d.title.clone(),

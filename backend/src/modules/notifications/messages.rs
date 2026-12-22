@@ -6,7 +6,8 @@ use minijinja::context;
 use super::composer::Composer;
 use crate::{
     config::Config,
-    models::{Document, Recipient, User},
+    models::{Document, Recipient},
+    modules::accounts::User,
     platform::{
         mail::{Email, Mailbox},
         timefmt,

@@ -10,15 +10,15 @@ use sqlx::{Postgres, QueryBuilder};
 
 use super::{created, data, no_content};
 use crate::{
-    auth::AuthUser,
     client::ClientInfo,
     crypto,
     error::{AppError, AppResult},
     jobs::Job,
     models::{
-        DOCUMENT_COLUMNS, DOCUMENT_STATUSES, Document, DocumentSummaryJson, OwnerRef,
-        RECIPIENT_COLUMNS, Recipient, user_actor,
+        DOCUMENT_COLUMNS, DOCUMENT_STATUSES, Document, DocumentSummaryJson, RECIPIENT_COLUMNS,
+        Recipient, user_actor,
     },
+    modules::accounts::{self, AuthUser, UserRef},
     modules::audit,
     modules::documents::files,
     platform::http::input::JsonObject,
@@ -193,9 +193,7 @@ pub async fn index(
     owner_ids.sort_unstable();
     owner_ids.dedup();
     let (owners, recipients) = tokio::try_join!(
-        sqlx::query_as::<_, OwnerRef>("SELECT id, name, email FROM users WHERE id = ANY($1)")
-            .bind(&owner_ids)
-            .fetch_all(&state.db),
+        accounts::user_refs(&state.db, &owner_ids),
         sqlx::query_as::<_, Recipient>(sql!(
             "SELECT {RECIPIENT_COLUMNS} FROM recipients WHERE document_id = ANY($1)
              ORDER BY signing_order, id"
@@ -203,7 +201,7 @@ pub async fn index(
         .bind(&ids)
         .fetch_all(&state.db),
     )?;
-    let owners: HashMap<i64, OwnerRef> = owners.into_iter().map(|o| (o.id, o)).collect();
+    let owners: HashMap<i64, UserRef> = owners.into_iter().map(|o| (o.id, o)).collect();
     let mut recipients_by_doc: HashMap<i64, Vec<Recipient>> = HashMap::new();
     for r in recipients {
         recipients_by_doc.entry(r.document_id).or_default().push(r);
@@ -212,7 +210,7 @@ pub async fn index(
     let items: Vec<DocumentSummaryJson> = docs
         .iter()
         .map(|d| {
-            let owner = owners.get(&d.owner_id).cloned().unwrap_or(OwnerRef {
+            let owner = owners.get(&d.owner_id).cloned().unwrap_or(UserRef {
                 id: d.owner_id,
                 name: String::new(),
                 email: String::new(),
@@ -682,7 +680,7 @@ pub async fn void(
     .await?;
 
     // Everyone who already received a link learns that it no longer works.
-    let owner = documents::user(&mut tx, doc.owner_id).await?;
+    let owner = accounts::get_user(&mut *tx, doc.owner_id).await?;
     let cancellations: Vec<Job> = documents::recipients(&mut tx, doc.id)
         .await?
         .into_iter()

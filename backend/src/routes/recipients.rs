@@ -7,12 +7,12 @@ use sqlx::PgConnection;
 
 use super::{created, data, is_unique_violation, no_content};
 use crate::{
-    auth::AuthUser,
     client::ClientInfo,
     crypto,
     error::{AppError, AppResult},
     jobs::Job,
     models::{Document, RECIPIENT_COLUMNS, Recipient, RecipientJson, user_actor},
+    modules::accounts::AuthUser,
     modules::audit,
     platform::http::input::JsonObject,
     platform::validation::{Errors, as_i64, opt_string, validate_email, validate_name},

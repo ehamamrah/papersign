@@ -6,26 +6,13 @@ use axum::{
 
 use crate::state::AppState;
 
-mod auth;
 mod documents;
 mod fields;
 mod recipients;
-mod setup;
 mod signing;
-mod users;
 
 pub fn api() -> Router<AppState> {
     Router::new()
-        .route("/setup", get(setup::show).post(setup::create))
-        .route("/auth/login", post(auth::login))
-        .route("/auth/logout", axum::routing::delete(auth::logout))
-        .route("/auth/me", get(auth::me))
-        .route("/profile", axum::routing::patch(auth::update_profile))
-        .route("/users", get(users::index).post(users::create))
-        .route(
-            "/users/{id}",
-            axum::routing::patch(users::update).delete(users::destroy),
-        )
         .route(
             "/documents",
             get(documents::index)
