@@ -1,30 +1,5 @@
 // TypeScript mirror of contracts/openapi.yaml (v1.1.2). Keep 1:1 with the schemas.
 
-export type ErrorCode =
-  | "unauthorized"
-  | "forbidden"
-  | "not_found"
-  | "validation_failed"
-  | "invalid_state"
-  | "not_ready"
-  | "rate_limited"
-  | "server_error";
-
-/** `details` keys: attribute names; `fields[<index>].<attr>` for PUT /fields; `fields.<id>` / `consent` for /sign/complete (CR-002). */
-export type ErrorDetails = Record<string, string[]>;
-
-export interface ErrorBody {
-  error: {
-    code: ErrorCode | string;
-    message: string;
-    details?: ErrorDetails;
-  };
-}
-
-export interface Envelope<T> {
-  data: T;
-}
-
 export interface SetupStatus {
   needs_setup: boolean;
 }

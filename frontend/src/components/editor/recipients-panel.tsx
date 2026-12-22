@@ -8,7 +8,7 @@ import { useConfirm } from "@/shared/ui/confirm-dialog";
 import { Input } from "@/shared/ui/input";
 import { SwitchRow } from "@/shared/ui/switch";
 import { useToast } from "@/shared/ui/toaster";
-import { ApiError, errorMessage } from "@/shared/api/client";
+import { ApiError, errorMessage } from "@/shared/api";
 import { documentsApi } from "@/lib/api/documents";
 import type { Document, Recipient } from "@/lib/api/types";
 import type { RecipientColor } from "@/lib/colors";

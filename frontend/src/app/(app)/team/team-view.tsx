@@ -24,7 +24,7 @@ import { Select } from "@/shared/ui/select";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { SwitchRow } from "@/shared/ui/switch";
 import { useToast } from "@/shared/ui/toaster";
-import { ApiError, errorMessage } from "@/shared/api/client";
+import { ApiError, errorMessage } from "@/shared/api";
 import { usersApi } from "@/lib/api/users";
 import type { User, UserRole } from "@/lib/api/types";
 import { useAuth } from "@/lib/auth";

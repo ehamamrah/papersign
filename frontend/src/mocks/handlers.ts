@@ -1,7 +1,7 @@
 // DEV-ONLY in-memory mock of the PaperSign API, enabled with NEXT_PUBLIC_MOCK_API=true in `npm run dev`.
-// It is only reachable through a branch guarded by `process.env.NODE_ENV !== "production"`, so it never
+// app/providers.tsx installs it behind a `process.env.NODE_ENV !== "production"` check, so it never
 // ships in production builds. It follows contracts/openapi.yaml as closely as practical.
-import { ApiError, type RequestOptions } from "@/shared/api/client";
+import { ApiError, type RequestOptions } from "@/shared/api";
 import type {
   AuditEvent,
   Document,
@@ -12,7 +12,7 @@ import type {
   RecipientStatus,
   SigningSession,
   User,
-} from "./types";
+} from "@/lib/api/types";
 
 type MockRecipient = Recipient & { token: string };
 interface MockDoc extends Omit<Document, "recipients" | "fields"> {

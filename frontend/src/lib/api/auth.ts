@@ -1,4 +1,4 @@
-import { request } from "@/shared/api/client";
+import { request } from "@/shared/api";
 import type { AuthSuccess, LoginRequest, ProfileUpdate, SetupRequest, SetupStatus, User } from "./types";
 
 export const authApi = {

@@ -1,4 +1,4 @@
-import { downloadFile, request, requestBinary } from "@/shared/api/client";
+import { downloadFile, request, requestBinary } from "@/shared/api";
 import type { SigningComplete, SigningSession } from "./types";
 import { safeName } from "./documents";
 

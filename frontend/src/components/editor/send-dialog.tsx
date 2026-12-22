@@ -7,7 +7,7 @@ import { Button } from "@/shared/ui/button";
 import { Dialog } from "@/shared/ui/dialog";
 import { Textarea } from "@/shared/ui/input";
 import { SwitchRow } from "@/shared/ui/switch";
-import { ApiError, errorMessage, humanize } from "@/shared/api/client";
+import { ApiError, errorMessage, humanize } from "@/shared/api";
 import { documentsApi } from "@/lib/api/documents";
 import type { Document } from "@/lib/api/types";
 import type { RecipientColor } from "@/lib/colors";

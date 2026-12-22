@@ -12,7 +12,7 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import { PageHeader } from "@/shared/ui/page-header";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { useToast } from "@/shared/ui/toaster";
-import { errorMessage } from "@/shared/api/client";
+import { errorMessage } from "@/shared/api";
 import { documentsApi } from "@/lib/api/documents";
 import { DOCUMENT_STATUSES, type DocumentStatus, type DocumentSummary } from "@/lib/api/types";
 import { useAuth } from "@/lib/auth";
