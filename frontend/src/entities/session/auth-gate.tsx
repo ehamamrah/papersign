@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { useAuth } from ".";
 import { FullPageLoader } from "@/shared/ui/full-page-loader";
+import { useAuth } from "./auth-provider";
 import { safeNext } from "./safe-next";
 
 function here() {

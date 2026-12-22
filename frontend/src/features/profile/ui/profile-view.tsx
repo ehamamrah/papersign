@@ -6,6 +6,7 @@ import { useAuth } from "@/entities/session";
 import { updateProfile } from "../api";
 import { shortDate } from "@/shared/lib/format";
 import { ApiError, errorMessage } from "@/shared/api";
+import { isEmail } from "@/shared/lib/validation";
 import { Avatar } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -33,7 +34,7 @@ export function ProfileView() {
     e.preventDefault();
     const local: Record<string, string> = {};
     if (!name.trim()) local.name = "Name can't be blank.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) local.email = "Please enter a valid email.";
+    if (!isEmail(email.trim())) local.email = "Please enter a valid email.";
     if (emailChanged && !currentForDetails) local.current_password = "Enter your current password to change your email.";
     setErrors(local);
     if (Object.keys(local).length) return;
