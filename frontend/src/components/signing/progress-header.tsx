@@ -1,8 +1,8 @@
 "use client";
 
 import { ArrowDown, Check } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { LogoMark } from "@/components/ui/logo";
+import { Button } from "@/shared/ui/button";
+import { LogoMark } from "@/shared/ui/logo";
 
 export function ProgressHeader({
   title,

@@ -26,19 +26,19 @@ import { StatusBadge } from "@/components/documents/status-badge";
 import { PdfPages } from "@/components/pdf/pdf-pages";
 import { PdfError, PdfSkeleton } from "@/components/pdf/pdf-states";
 import { useElementWidth, usePdf } from "@/components/pdf/use-pdf";
-import { Button, buttonClasses } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/card";
-import { useConfirm } from "@/components/ui/confirm-dialog";
+import { Button, buttonClasses } from "@/shared/ui/button";
+import { Card, CardHeader } from "@/shared/ui/card";
+import { useConfirm } from "@/shared/ui/confirm-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useToast } from "@/components/ui/toaster";
+} from "@/shared/ui/dropdown-menu";
+import { EmptyState } from "@/shared/ui/empty-state";
+import { Skeleton } from "@/shared/ui/skeleton";
+import { useToast } from "@/shared/ui/toaster";
 import { errorMessage } from "@/lib/api/client";
 import { documentsApi } from "@/lib/api/documents";
 import type { Document } from "@/lib/api/types";

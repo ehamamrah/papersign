@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Avatar } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/card";
-import { Field, Input } from "@/components/ui/input";
-import { PageHeader } from "@/components/ui/page-header";
-import { useToast } from "@/components/ui/toaster";
+import { Avatar } from "@/shared/ui/avatar";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { Card, CardHeader } from "@/shared/ui/card";
+import { Field, Input } from "@/shared/ui/input";
+import { PageHeader } from "@/shared/ui/page-header";
+import { useToast } from "@/shared/ui/toaster";
 import { authApi } from "@/lib/api/auth";
 import { ApiError, errorMessage } from "@/lib/api/client";
 import type { ProfileUpdate } from "@/lib/api/types";

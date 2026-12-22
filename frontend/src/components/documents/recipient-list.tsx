@@ -2,9 +2,9 @@
 
 import { BellRing, Check, Copy, Eye, Mail, X, Clock } from "lucide-react";
 import { useState } from "react";
-import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import { useToast } from "@/components/ui/toaster";
+import { Avatar } from "@/shared/ui/avatar";
+import { Button } from "@/shared/ui/button";
+import { useToast } from "@/shared/ui/toaster";
 import { errorMessage } from "@/lib/api/client";
 import { documentsApi } from "@/lib/api/documents";
 import type { Document, Recipient } from "@/lib/api/types";

@@ -1,8 +1,8 @@
 import { CheckCircle2 } from "lucide-react";
 import { Suspense } from "react";
 import { GuestOnly } from "@/components/layout/auth-gate";
-import { FullPageLoader } from "@/components/layout/full-page-loader";
-import { Logo } from "@/components/ui/logo";
+import { FullPageLoader } from "@/shared/ui/full-page-loader";
+import { Logo } from "@/shared/ui/logo";
 
 const points = [
   "Upload a PDF and drag signature fields where they belong",

@@ -3,8 +3,8 @@
 import { Eraser, PenLine, Type, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type SignaturePadType from "signature_pad";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Button } from "@/shared/ui/button";
+import { Dialog } from "@/shared/ui/dialog";
 import { SIGNATURE_FONTS, type SignatureFontId, trimCanvasToDataUrl, typedSignatureToDataUrl } from "@/lib/signature";
 import { cn } from "@/lib/utils";
 

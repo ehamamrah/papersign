@@ -1,5 +1,5 @@
 import { FileWarning } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/shared/ui/skeleton";
 import { errorMessage } from "@/lib/api/client";
 
 export function PdfSkeleton({ width = 640, pages = 1 }: { width?: number; pages?: number }) {

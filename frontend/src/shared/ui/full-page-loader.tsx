@@ -1,5 +1,5 @@
-import { LogoMark } from "@/components/ui/logo";
-import { Spinner } from "@/components/ui/spinner";
+import { LogoMark } from "./logo";
+import { Spinner } from "./spinner";
 
 export function FullPageLoader({ label = "Loading" }: { label?: string }) {
   return (

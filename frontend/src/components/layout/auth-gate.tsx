@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { safeNext, useAuth } from "@/lib/auth";
-import { FullPageLoader } from "./full-page-loader";
+import { FullPageLoader } from "@/shared/ui/full-page-loader";
 
 function here() {
   return window.location.pathname + window.location.search;

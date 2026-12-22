@@ -1,5 +1,5 @@
 import { Check, X } from "lucide-react";
-import { Avatar } from "@/components/ui/avatar";
+import { Avatar } from "@/shared/ui/avatar";
 import type { Recipient } from "@/lib/api/types";
 import { recipientStatusLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";

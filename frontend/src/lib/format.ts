@@ -1,4 +1,4 @@
-import type { AuditAction, DocumentStatus, FieldType, RecipientStatus } from "@/lib/api/types";
+import type { AuditAction, DocumentStatus, FieldType, RecipientStatus } from "./api/types";
 
 const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
 
