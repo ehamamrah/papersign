@@ -9,7 +9,7 @@ import { Field, Input } from "@/shared/ui/input";
 import { PageHeader } from "@/shared/ui/page-header";
 import { useToast } from "@/shared/ui/toaster";
 import { authApi } from "@/lib/api/auth";
-import { ApiError, errorMessage } from "@/lib/api/client";
+import { ApiError, errorMessage } from "@/shared/api/client";
 import type { ProfileUpdate } from "@/lib/api/types";
 import { useAuth } from "@/lib/auth";
 import { shortDate } from "@/lib/format";

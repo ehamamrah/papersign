@@ -1,4 +1,4 @@
-import type { ErrorBody, ErrorDetails } from "./types";
+import type { ErrorBody, ErrorDetails } from "@/lib/api/types";
 
 export const API_BASE = "/api";
 const TOKEN_KEY = "papersign.token";
@@ -138,7 +138,7 @@ async function parseJson(res: Response): Promise<unknown> {
 async function requestRaw<E>(path: string, opts: RequestOptions): Promise<E> {
   if (process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_MOCK_API === "true") {
     opts.onUploadProgress?.(1);
-    return (await (await import("./mock")).handleJson(path, opts)) as E;
+    return (await (await import("@/lib/api/mock")).handleJson(path, opts)) as E;
   }
   const isForm = typeof FormData !== "undefined" && opts.body instanceof FormData;
   if (isForm && opts.onUploadProgress) return xhrUpload<E>(path, opts);
@@ -205,7 +205,7 @@ export async function requestList<T, M>(path: string, opts: RequestOptions = {})
 /** Binary GET (PDFs) with the bearer header unless auth=false. */
 export async function requestBinary(path: string, opts: RequestOptions = {}): Promise<ArrayBuffer> {
   if (process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_MOCK_API === "true") {
-    return (await import("./mock")).handleBinary(path);
+    return (await import("@/lib/api/mock")).handleBinary(path);
   }
   let res: Response;
   try {
