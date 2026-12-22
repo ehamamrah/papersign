@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DashboardView } from "./dashboard-view";
+import { DashboardView } from "@/features/dashboard";
 
 // Client-rendered behind the auth gate, which withholds the page until the session is known.
 export const instant = false;

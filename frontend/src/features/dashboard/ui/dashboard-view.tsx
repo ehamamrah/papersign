@@ -4,7 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { ChevronLeft, ChevronRight, FileUp, Plus, Search, SearchX, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { DocumentRow } from "@/components/documents/document-row";
+import { DocumentRow } from "./document-row";
 import {
   DOCUMENT_STATUSES,
   documentsApi,
