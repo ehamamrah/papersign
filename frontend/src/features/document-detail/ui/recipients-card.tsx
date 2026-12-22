@@ -1,20 +1,21 @@
 "use client";
 
 import { BellRing, Check, Clock, Copy, Eye, Mail, X } from "lucide-react";
-import { useState } from "react";
 import {
-  type Document,
-  documentsApi,
-  type Recipient,
-  type RecipientColor,
+  orderedRecipients,
   RecipientStatusBadge,
+  signingProgress,
+  type Document,
+  type RecipientColor,
 } from "@/entities/document";
-import { errorMessage } from "@/shared/api";
-import { dateTime, relativeTime } from "@/shared/lib/format";
+import { dateTime, plural, relativeTime } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
 import { Avatar } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
-import { useToast } from "@/shared/ui/toaster";
+import { Card, CardHeader } from "@/shared/ui/card";
+import { useRecipientActions } from "../model/use-recipient-actions";
+
+type RecipientsDocument = Pick<Document, "id" | "status" | "recipients" | "sequential_signing">;
 
 function Step({ icon, label, at, tone }: { icon: React.ReactNode; label: string; at: string | null; tone: string }) {
   if (!at) return null;
@@ -29,50 +30,20 @@ function Step({ icon, label, at, tone }: { icon: React.ReactNode; label: string;
   );
 }
 
-export function RecipientList({
+function RecipientList({
   doc,
   colors,
   onReminded,
 }: {
-  doc: Document;
+  doc: RecipientsDocument;
   colors: Map<number, RecipientColor>;
-  onReminded?: () => void;
+  onReminded: () => void;
 }) {
-  const toast = useToast();
-  const [busy, setBusy] = useState<number | null>(null);
-  const [copied, setCopied] = useState<number | null>(null);
-  const list = doc.sequential_signing
-    ? [...doc.recipients].sort((a, b) => a.signing_order - b.signing_order || a.id - b.id)
-    : doc.recipients;
-
-  async function copy(r: Recipient) {
-    if (!r.signing_url) return;
-    try {
-      await navigator.clipboard.writeText(r.signing_url);
-      setCopied(r.id);
-      setTimeout(() => setCopied((c) => (c === r.id ? null : c)), 2000);
-      toast.success("Signing link copied", `Share it with ${r.name} if email isn't set up.`);
-    } catch {
-      window.prompt("Copy this signing link", r.signing_url);
-    }
-  }
-
-  async function remind(r: Recipient) {
-    setBusy(r.id);
-    try {
-      await documentsApi.remind(doc.id, r.id);
-      toast.success("Reminder sent", `We emailed ${r.email} again.`);
-      onReminded?.();
-    } catch (e) {
-      toast.error("Couldn't send reminder", errorMessage(e));
-    } finally {
-      setBusy(null);
-    }
-  }
+  const { copied, reminding, copyLink, remind } = useRecipientActions(doc.id, onReminded);
 
   return (
     <ul className="divide-y divide-slate-100">
-      {list.map((r) => {
+      {orderedRecipients(doc.recipients, doc.sequential_signing).map((r) => {
         const canRemind = doc.status === "sent" && (r.status === "sent" || r.status === "viewed");
         const c = colors.get(r.id);
         return (
@@ -119,13 +90,13 @@ export function RecipientList({
             {(r.signing_url && doc.status === "sent" && r.status !== "signed") || canRemind ? (
               <div className="mt-3 flex flex-wrap gap-2 pl-12">
                 {r.signing_url && r.status !== "signed" && r.status !== "declined" ? (
-                  <Button variant="outline" size="sm" onClick={() => void copy(r)}>
+                  <Button variant="outline" size="sm" onClick={() => void copyLink(r)}>
                     {copied === r.id ? <Check className="text-emerald-600" /> : <Copy />} Copy signing link
                   </Button>
                 ) : null}
                 {canRemind ? (
-                  <Button variant="outline" size="sm" loading={busy === r.id} onClick={() => void remind(r)}>
-                    {busy === r.id ? null : <BellRing />} Remind
+                  <Button variant="outline" size="sm" loading={reminding === r.id} onClick={() => void remind(r)}>
+                    {reminding === r.id ? null : <BellRing />} Remind
                   </Button>
                 ) : null}
               </div>
@@ -134,5 +105,36 @@ export function RecipientList({
         );
       })}
     </ul>
+  );
+}
+
+export function RecipientsCard({
+  doc,
+  colors,
+  onReminded,
+}: {
+  doc: RecipientsDocument;
+  colors: Map<number, RecipientColor>;
+  onReminded: () => void;
+}) {
+  const { signed } = signingProgress(doc.recipients);
+  return (
+    <Card>
+      <CardHeader
+        title="Recipients"
+        description={
+          doc.recipients.length
+            ? doc.status === "draft"
+              ? plural(doc.recipients.length, "recipient")
+              : `${signed} of ${doc.recipients.length} signed${doc.sequential_signing ? " · in order" : ""}`
+            : "No recipients yet"
+        }
+      />
+      {doc.recipients.length ? (
+        <RecipientList doc={doc} colors={colors} onReminded={onReminded} />
+      ) : (
+        <p className="px-5 py-6 text-sm text-slate-500">Add recipients in the editor before sending.</p>
+      )}
+    </Card>
   );
 }

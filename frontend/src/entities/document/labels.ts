@@ -1,4 +1,4 @@
-import type { AuditAction, DocumentStatus, FieldType, RecipientStatus } from "./types";
+import type { DocumentStatus, FieldType, RecipientStatus } from "./types";
 
 export const documentStatusLabel: Record<DocumentStatus, string> = {
   draft: "Draft",
@@ -24,17 +24,4 @@ export const fieldTypeLabel: Record<FieldType, string> = {
   checkbox: "Checkbox",
   name: "Full name",
   email: "Email",
-};
-
-export const auditActionLabel: Record<AuditAction, string> = {
-  document_created: "Document created",
-  document_sent: "Sent for signature",
-  document_voided: "Document voided",
-  document_completed: "All parties signed",
-  email_sent: "Signing email sent",
-  reminder_sent: "Reminder sent",
-  recipient_viewed: "Document viewed",
-  recipient_signed: "Signed",
-  recipient_declined: "Declined to sign",
-  signed_file_generated: "Signed PDF generated",
 };

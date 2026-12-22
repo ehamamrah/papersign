@@ -1,7 +1,20 @@
 import { Ban, BellRing, CheckCircle2, Eye, FileCheck2, FilePlus2, Mail, PenLine, Send, XCircle } from "lucide-react";
-import { type AuditAction, auditActionLabel, type AuditEvent } from "@/entities/document";
+import type { AuditAction, AuditEvent } from "@/entities/document";
 import { dateTime, relativeTime } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
+
+const actionLabel: Record<AuditAction, string> = {
+  document_created: "Document created",
+  document_sent: "Sent for signature",
+  document_voided: "Document voided",
+  document_completed: "All parties signed",
+  email_sent: "Signing email sent",
+  reminder_sent: "Reminder sent",
+  recipient_viewed: "Document viewed",
+  recipient_signed: "Signed",
+  recipient_declined: "Declined to sign",
+  signed_file_generated: "Signed PDF generated",
+};
 
 const meta: Record<AuditAction, { icon: React.ReactNode; tone: string }> = {
   document_created: { icon: <FilePlus2 />, tone: "bg-slate-100 text-slate-500" },
@@ -49,7 +62,7 @@ export function AuditTrail({ events }: { events: AuditEvent[] }) {
             </span>
             <div className="min-w-0 flex-1 pt-0.5">
               <div className="flex items-baseline justify-between gap-3">
-                <p className="text-sm font-medium text-slate-900">{auditActionLabel[e.action] ?? e.action}</p>
+                <p className="text-sm font-medium text-slate-900">{actionLabel[e.action] ?? e.action}</p>
                 <time dateTime={e.created_at} title={dateTime(e.created_at)} className="shrink-0 text-xs text-slate-400">
                   {relativeTime(e.created_at)}
                 </time>
