@@ -13,8 +13,9 @@ use super::data;
 use crate::{
     auth::AuthUser,
     error::{AppError, AppResult},
-    input::{Errors, JsonObject, as_f64, as_i64},
     models::FIELD_TYPES,
+    platform::http::input::JsonObject,
+    platform::validation::{Errors, as_f64, as_i64},
     services::documents,
     state::AppState,
 };

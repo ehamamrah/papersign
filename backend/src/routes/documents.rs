@@ -14,13 +14,14 @@ use crate::{
     client::ClientInfo,
     crypto,
     error::{AppError, AppResult},
-    input::{Errors, JsonObject, opt_bool, opt_string},
     jobs::Job,
     models::{
         AUDIT_COLUMNS, AuditEvent, AuditEventJson, DOCUMENT_COLUMNS, DOCUMENT_STATUSES, Document,
         DocumentSummaryJson, OwnerRef, RECIPIENT_COLUMNS, Recipient,
     },
     modules::documents::files,
+    platform::http::input::JsonObject,
+    platform::validation::{Errors, opt_bool, opt_string},
     platform::{
         http::files::{content_disposition, pdf_response},
         pdf,

@@ -12,3 +12,4 @@ pub mod png_data_url;
 pub mod ratelimit;
 pub mod storage;
 pub mod timefmt;
+pub mod validation;

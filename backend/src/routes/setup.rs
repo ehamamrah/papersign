@@ -11,8 +11,9 @@ use crate::{
     client::ClientInfo,
     crypto,
     error::{AppError, AppResult},
-    input::{Errors, JsonObject, opt_string, validate_email, validate_name, validate_password},
     models::{USER_COLUMNS, User, UserJson},
+    platform::http::input::JsonObject,
+    platform::validation::{Errors, opt_string, validate_email, validate_name, validate_password},
     state::AppState,
 };
 
