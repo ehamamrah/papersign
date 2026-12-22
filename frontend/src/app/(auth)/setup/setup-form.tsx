@@ -3,9 +3,9 @@
 import { ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Field, Input } from "@/components/ui/input";
-import { useToast } from "@/components/ui/toaster";
+import { Button } from "@/shared/ui/button";
+import { Field, Input } from "@/shared/ui/input";
+import { useToast } from "@/shared/ui/toaster";
 import { ApiError, errorMessage } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth";
 

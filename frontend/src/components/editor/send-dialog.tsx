@@ -2,11 +2,11 @@
 
 import { AlertTriangle, Mail, Send } from "lucide-react";
 import { useState } from "react";
-import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
-import { Textarea } from "@/components/ui/input";
-import { SwitchRow } from "@/components/ui/switch";
+import { Avatar } from "@/shared/ui/avatar";
+import { Button } from "@/shared/ui/button";
+import { Dialog } from "@/shared/ui/dialog";
+import { Textarea } from "@/shared/ui/input";
+import { SwitchRow } from "@/shared/ui/switch";
 import { ApiError, errorMessage, humanize } from "@/lib/api/client";
 import { documentsApi } from "@/lib/api/documents";
 import type { Document } from "@/lib/api/types";

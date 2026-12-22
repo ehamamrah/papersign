@@ -3,11 +3,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Trash2, UserPlus } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { useConfirm } from "@/components/ui/confirm-dialog";
-import { Input } from "@/components/ui/input";
-import { SwitchRow } from "@/components/ui/switch";
-import { useToast } from "@/components/ui/toaster";
+import { Button } from "@/shared/ui/button";
+import { useConfirm } from "@/shared/ui/confirm-dialog";
+import { Input } from "@/shared/ui/input";
+import { SwitchRow } from "@/shared/ui/switch";
+import { useToast } from "@/shared/ui/toaster";
 import { ApiError, errorMessage } from "@/lib/api/client";
 import { documentsApi } from "@/lib/api/documents";
 import type { Document, Recipient } from "@/lib/api/types";

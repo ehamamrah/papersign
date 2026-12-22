@@ -1,10 +1,10 @@
 "use client";
 
 import { AlertCircle, Copy, MousePointerClick, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
-import { SwitchRow } from "@/components/ui/switch";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { Select } from "@/shared/ui/select";
+import { SwitchRow } from "@/shared/ui/switch";
 import { FIELD_TYPES, type FieldType, type Recipient } from "@/lib/api/types";
 import type { RecipientColor } from "@/lib/colors";
 import { fieldTypeLabel } from "@/lib/format";

@@ -9,7 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@/shared/ui/dropdown-menu";
 import type { DocumentSummary } from "@/lib/api/types";
 import { plural, relativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";

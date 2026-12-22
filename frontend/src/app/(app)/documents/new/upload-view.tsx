@@ -5,10 +5,10 @@ import { ArrowLeft, CloudUpload, FileText, Lock, MousePointerClick, Send, X } fr
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Field, Input } from "@/components/ui/input";
-import { useToast } from "@/components/ui/toaster";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+import { Field, Input } from "@/shared/ui/input";
+import { useToast } from "@/shared/ui/toaster";
 import { ApiError, errorMessage } from "@/lib/api/client";
 import { documentsApi } from "@/lib/api/documents";
 import { fileSize } from "@/lib/format";

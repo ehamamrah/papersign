@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { buttonClasses } from "@/components/ui/button";
-import { Logo } from "@/components/ui/logo";
+import { buttonClasses } from "@/shared/ui/button";
+import { Logo } from "@/shared/ui/logo";
 
 export const metadata: Metadata = { title: "Page not found" };
 

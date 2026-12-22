@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Signature } from "lucide-react";
-import { FieldIcon } from "@/components/editor/field-meta";
+import { FieldIcon } from "../editor/field-meta";
 import type { Field } from "@/lib/api/types";
 import { fieldTypeLabel } from "@/lib/format";
 import { boxStyle } from "@/lib/geometry";

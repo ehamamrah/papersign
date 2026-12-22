@@ -4,26 +4,26 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { KeyRound, MoreHorizontal, PencilLine, ShieldAlert, Trash2, UserPlus, Users, Wand2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { Avatar } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button, buttonClasses } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { useConfirm } from "@/components/ui/confirm-dialog";
-import { Dialog } from "@/components/ui/dialog";
+import { Avatar } from "@/shared/ui/avatar";
+import { Badge } from "@/shared/ui/badge";
+import { Button, buttonClasses } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+import { useConfirm } from "@/shared/ui/confirm-dialog";
+import { Dialog } from "@/shared/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Field, Input } from "@/components/ui/input";
-import { PageHeader } from "@/components/ui/page-header";
-import { Select } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
-import { SwitchRow } from "@/components/ui/switch";
-import { useToast } from "@/components/ui/toaster";
+} from "@/shared/ui/dropdown-menu";
+import { EmptyState } from "@/shared/ui/empty-state";
+import { Field, Input } from "@/shared/ui/input";
+import { PageHeader } from "@/shared/ui/page-header";
+import { Select } from "@/shared/ui/select";
+import { Skeleton } from "@/shared/ui/skeleton";
+import { SwitchRow } from "@/shared/ui/switch";
+import { useToast } from "@/shared/ui/toaster";
 import { ApiError, errorMessage } from "@/lib/api/client";
 import { usersApi } from "@/lib/api/users";
 import type { User, UserRole } from "@/lib/api/types";

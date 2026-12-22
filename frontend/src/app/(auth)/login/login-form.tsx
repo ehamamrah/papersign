@@ -4,8 +4,8 @@ import { AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Field, Input } from "@/components/ui/input";
+import { Button } from "@/shared/ui/button";
+import { Field, Input } from "@/shared/ui/input";
 import { errorMessage } from "@/lib/api/client";
 import { safeNext, useAuth } from "@/lib/auth";
 
