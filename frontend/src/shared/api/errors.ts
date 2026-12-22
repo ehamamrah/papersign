@@ -4,6 +4,7 @@ export type ErrorCode =
   | "unauthorized"
   | "forbidden"
   | "not_found"
+  | "method_not_allowed"
   | "validation_failed"
   | "invalid_state"
   | "not_ready"
@@ -55,6 +56,11 @@ export class ApiError extends Error {
 export function humanize(key: string): string {
   const s = key.replace(/_/g, " ");
   return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** The resource is gone (or was never visible), as opposed to a request that merely failed. */
+export function isNotFound(e: unknown): boolean {
+  return e instanceof ApiError && e.status === 404;
 }
 
 /** Human-friendly message from any thrown value. */
