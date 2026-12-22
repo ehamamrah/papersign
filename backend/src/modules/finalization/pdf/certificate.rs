@@ -8,6 +8,7 @@ use super::{
     stamp::wrap,
     writer::{self, Content, Rgb},
 };
+use crate::modules::documents::RecipientStatus;
 use crate::platform::timefmt;
 
 const PAGE_W: f64 = 595.28;
@@ -43,7 +44,7 @@ pub struct CertificateData {
 pub struct SignerInfo {
     pub name: String,
     pub email: String,
-    pub status: String,
+    pub status: RecipientStatus,
     pub signing_order: i32,
     pub sent_at: Option<OffsetDateTime>,
     pub viewed_at: Option<OffsetDateTime>,
@@ -393,10 +394,10 @@ pub fn render(fonts: &mut FontSet, data: &CertificateData) -> Vec<Content> {
             top - 15.5,
             &s.email,
         );
-        let (badge, color) = match s.status.as_str() {
-            "signed" => ("SIGNED", GREEN),
-            "declined" => ("DECLINED", RED),
-            other => (other, MUTED),
+        let (badge, color) = match s.status {
+            RecipientStatus::Signed => ("SIGNED", GREEN),
+            RecipientStatus::Declined => ("DECLINED", RED),
+            other => (other.as_str(), MUTED),
         };
         let badge = badge.to_uppercase();
         let bw = l.font(FontKind::Bold).width(&badge, 8.0);

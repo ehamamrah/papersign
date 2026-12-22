@@ -6,7 +6,7 @@ mod dto;
 mod events;
 mod facade;
 mod field_input;
-pub mod files;
+mod files;
 mod http;
 mod links;
 mod repo;

@@ -62,7 +62,7 @@ impl WorkerSignal {
         self.notify.notify_one();
     }
 
-    pub async fn woken(&self) {
+    pub(super) async fn woken(&self) {
         self.notify.notified().await;
     }
 }

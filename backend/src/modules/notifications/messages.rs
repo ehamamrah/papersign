@@ -3,15 +3,12 @@
 use anyhow::Context;
 use minijinja::context;
 
-use super::composer::Composer;
-use crate::{
-    config::Config,
-    models::{Document, Recipient},
-    modules::accounts::User,
-    platform::{
-        mail::{Email, Mailbox},
-        timefmt,
-    },
+use super::{composer::Composer, jobs::SigningCancelled};
+use crate::modules::accounts::User;
+use crate::modules::documents::{Document, Recipient};
+use crate::platform::{
+    mail::{Email, Mailbox},
+    timefmt,
 };
 
 /// Signed PDFs smaller than this are attached to the completion email.
@@ -28,10 +25,10 @@ fn mailbox(name: &str, email: &str) -> anyhow::Result<Mailbox> {
 
 pub fn signing_request(
     composer: &Composer,
-    config: &Config,
     document: &Document,
     owner: &User,
     recipient: &Recipient,
+    signing_url: &str,
     reminder: bool,
 ) -> anyhow::Result<Email> {
     let (html, text) = composer.render(
@@ -42,7 +39,7 @@ pub fn signing_request(
             sender_email => &owner.email,
             title => &document.title,
             message => &document.message,
-            signing_url => recipient.signing_url(config),
+            signing_url => signing_url,
             reminder => reminder,
             preheader => format!("{} sent you a document to sign", owner.name),
         },
@@ -63,30 +60,20 @@ pub fn signing_request(
     })
 }
 
-/// Plain values rather than rows: the document may be deleted before the job runs.
-pub struct Cancellation<'a> {
-    pub recipient_name: &'a str,
-    pub recipient_email: &'a str,
-    pub title: &'a str,
-    pub sender_name: &'a str,
-    pub sender_email: &'a str,
-    pub reason: Option<&'a str>,
-}
-
-pub fn cancelled(composer: &Composer, c: Cancellation<'_>) -> anyhow::Result<Email> {
+pub fn cancelled(composer: &Composer, c: &SigningCancelled) -> anyhow::Result<Email> {
     let (html, text) = composer.render(
         "cancelled",
         context! {
-            recipient_name => c.recipient_name,
-            sender_name => c.sender_name,
-            title => c.title,
-            reason => c.reason,
+            recipient_name => &c.recipient_name,
+            sender_name => &c.sender_name,
+            title => &c.title,
+            reason => &c.reason,
         },
     )?;
     Ok(Email {
-        to: mailbox(c.recipient_name, c.recipient_email)?,
-        from: composer.on_behalf_of(c.sender_name),
-        reply_to: Some(mailbox(c.sender_name, c.sender_email)?),
+        to: mailbox(&c.recipient_name, &c.recipient_email)?,
+        from: composer.on_behalf_of(&c.sender_name),
+        reply_to: Some(mailbox(&c.sender_name, &c.sender_email)?),
         subject: format!("\"{}\" has been cancelled", c.title),
         html,
         text,
@@ -121,14 +108,20 @@ pub fn declined(
     })
 }
 
-/// Completion email to the owner (`recipient = None`) or to one signer.
+pub enum CompletedTo<'a> {
+    Owner,
+    Signer {
+        recipient: &'a Recipient,
+        signing_url: String,
+    },
+}
+
 pub fn completed(
     composer: &Composer,
-    config: &Config,
     document: &Document,
     owner: &User,
     recipients: &[Recipient],
-    recipient: Option<&Recipient>,
+    to: CompletedTo<'_>,
     signed_pdf: Vec<u8>,
 ) -> anyhow::Result<Email> {
     let attached = signed_pdf.len() < ATTACHMENT_LIMIT;
@@ -142,17 +135,23 @@ pub fn completed(
             }
         })
         .collect();
-    let (name, email, link, link_label) = match recipient {
-        Some(r) => (
-            r.name.as_str(),
-            r.email.as_str(),
-            r.signing_url(config),
+    // Signers reply to the sender; the owner has nobody to reply to.
+    let (name, email, reply_to, link, link_label) = match &to {
+        CompletedTo::Signer {
+            recipient,
+            signing_url,
+        } => (
+            &recipient.name,
+            &recipient.email,
+            Some(mailbox(&owner.name, &owner.email)?),
+            signing_url,
             "View signed document",
         ),
-        None => (
-            owner.name.as_str(),
-            owner.email.as_str(),
-            config.app_url.clone(),
+        CompletedTo::Owner => (
+            &owner.name,
+            &owner.email,
+            None,
+            &composer.app_url,
             "Open PaperSign",
         ),
     };
@@ -171,9 +170,7 @@ pub fn completed(
     Ok(Email {
         to: mailbox(name, email)?,
         from: composer.default_from(),
-        reply_to: recipient
-            .map(|_| mailbox(&owner.name, &owner.email))
-            .transpose()?,
+        reply_to,
         subject: format!(
             "Completed: \"{}\" has been signed by everyone",
             document.title
