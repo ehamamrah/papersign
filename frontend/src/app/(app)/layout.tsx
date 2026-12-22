@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import { AppShell } from "@/components/layout/app-shell";
-import { RequireAuth } from "@/components/layout/auth-gate";
+import { AppShell } from "@/features/app-shell";
+import { RequireAuth } from "@/features/auth";
 import { FullPageLoader } from "@/shared/ui/full-page-loader";
 
 // Auth state lives in localStorage, so this segment only renders in the browser.
