@@ -4,13 +4,13 @@ import { useState } from "react";
 import { documentsApi, type Document } from "@/entities/document";
 import { ApiError, errorMessage, humanize } from "@/shared/api";
 
-const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const upperFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Readable reasons why the document could not be sent (`not_ready` / `validation_failed` details). */
 function problemsFrom(e: unknown): string[] {
   if (e instanceof ApiError && (e.code === "not_ready" || e.code === "validation_failed")) {
     const details = Object.entries(e.details).flatMap(([k, msgs]) =>
-      msgs.map((m) => (k === "base" || k === "fields" || k === "recipients" ? capitalize(m) : `${humanize(k)} ${m}`)),
+      msgs.map((m) => (k === "base" || k === "fields" || k === "recipients" ? upperFirst(m) : `${humanize(k)} ${m}`)),
     );
     return details.length ? details : [e.message];
   }
