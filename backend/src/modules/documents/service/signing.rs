@@ -186,11 +186,12 @@ impl SigningDesk {
                 document_id: document.id,
             };
             self.events.publish(conn, event).await?;
-        } else if document.sequential_signing {
-            // The next group is notified by PaperSign, not on behalf of this signer.
-            notify_next_group(conn, &self.events, &document).await?;
         } else {
-            documents::touch(conn, document.id).await?;
+            documents::touch(&mut *conn, document.id).await?;
+            if document.sequential_signing {
+                // The next group is notified by PaperSign, not on behalf of this signer.
+                notify_next_group(conn, &self.events, &document).await?;
+            }
         }
         Ok(())
     }
