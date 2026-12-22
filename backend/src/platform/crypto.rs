@@ -25,16 +25,6 @@ pub fn sha256_hex(data: &[u8]) -> String {
     hex::encode(sha256(data))
 }
 
-/// Signing token for a recipient: `base64url(HMAC-SHA256(key, "recipient:{id}:" ++ salt))`.
-/// Recomputable by the server (so owners can see links), never stored in clear.
-pub fn signing_token(key: &[u8], recipient_id: i64, salt: &[u8]) -> String {
-    let mut mac =
-        <Hmac<Sha256> as KeyInit>::new_from_slice(key).expect("HMAC accepts any key length");
-    mac.update(format!("recipient:{recipient_id}:").as_bytes());
-    mac.update(salt);
-    URL_SAFE_NO_PAD.encode(mac.finalize().into_bytes())
-}
-
 /// `base64url(HMAC-SHA256(key, parts...))`: a token the server can recompute.
 pub fn hmac_token(key: &[u8], parts: &[&[u8]]) -> String {
     let mut mac =

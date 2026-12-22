@@ -1,4 +1,6 @@
-use std::{sync::Arc, time::Duration};
+//! What wraps every route: request ids, logging, default headers, CORS and `/health`.
+
+use std::time::Duration;
 
 use axum::{
     Json, Router,
@@ -8,6 +10,7 @@ use axum::{
     routing::get,
 };
 use serde_json::json;
+use sqlx::PgPool;
 use tower::ServiceBuilder;
 use tower_http::{
     cors::{AllowOrigin, CorsLayer},
@@ -17,23 +20,17 @@ use tower_http::{
 };
 use tracing::Level;
 
-use crate::{
-    error::AppError,
-    jobs::OwnedDocuments,
-    modules::accounts::{self, Accounts},
-    state::AppState,
-};
+use crate::platform::error::AppError;
 
 const REQUEST_ID: HeaderName = HeaderName::from_static("x-request-id");
 
-pub fn router(state: AppState) -> Router {
-    let api = crate::routes::api().fallback(api_not_found);
-
-    let cors = cors_layer(&state.config.cors_origins);
+/// Serves the modules' routes under `/api`.
+pub fn serve(api: Router, db: PgPool, cors_origins: &[String]) -> Router {
+    let health = Router::new().route("/health", get(health)).with_state(db);
 
     Router::new()
-        .route("/health", get(health))
-        .nest("/api", api.merge(accounts_router(&state)))
+        .merge(health)
+        .nest("/api", api.fallback(api_not_found))
         .fallback(api_not_found)
         .layer(DefaultBodyLimit::max(1024 * 1024))
         .layer(
@@ -63,8 +60,7 @@ pub fn router(state: AppState) -> Router {
             header::CONTENT_SECURITY_POLICY,
             HeaderValue::from_static("default-src 'none'; frame-ancestors 'none'"),
         ))
-        .layer(cors)
-        .with_state(state)
+        .layer(cors_layer(cors_origins))
 }
 
 /// Request span with the path only (no query string) and signing tokens redacted.
@@ -91,7 +87,7 @@ fn on_response<B>(res: &Response<B>, latency: Duration, _span: &tracing::Span) {
 }
 
 /// `/api/sign/<token>/...` → `/api/sign/[FILTERED]/...`
-pub fn redact_path(path: &str) -> String {
+fn redact_path(path: &str) -> String {
     match path.strip_prefix("/api/sign/") {
         Some(rest) => match rest.split_once('/') {
             Some((_, tail)) => format!("/api/sign/[FILTERED]/{tail}"),
@@ -121,9 +117,9 @@ fn cors_layer(origins: &[String]) -> CorsLayer {
         .max_age(Duration::from_secs(600))
 }
 
-async fn health(State(state): State<AppState>) -> Response {
+async fn health(State(db): State<PgPool>) -> Response {
     match sqlx::query_scalar::<_, i32>("SELECT 1")
-        .fetch_one(&state.db)
+        .fetch_one(&db)
         .await
     {
         Ok(_) => Json(json!({ "status": "ok" })).into_response(),
@@ -136,17 +132,6 @@ async fn health(State(state): State<AppState>) -> Response {
                 .into_response()
         }
     }
-}
-
-fn accounts_router(state: &AppState) -> Router<AppState> {
-    accounts::router(Accounts::new(accounts::Deps {
-        db: state.db.clone(),
-        limiter: state.limiter.clone(),
-        worker: state.jobs.signal.clone(),
-        content: Arc::new(OwnedDocuments),
-        invitations: Arc::new(state.jobs.clone()),
-    }))
-    .with_state(())
 }
 
 async fn api_not_found() -> AppError {
