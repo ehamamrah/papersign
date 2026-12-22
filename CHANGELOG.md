@@ -11,6 +11,7 @@ All notable changes to PaperSign are documented here. The format follows
 - The backend is now a modular monolith with module boundaries checked in CI. The API, database
   schema and queued jobs are unchanged. Log targets follow the new module paths, so update any
   `RUST_LOG` filter that names an internal module.
+- The frontend is organised into feature modules with one-way dependencies, enforced by ESLint.
 
 ## [0.1.0] - 2026-12-20
 
