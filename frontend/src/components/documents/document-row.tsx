@@ -12,7 +12,7 @@ import {
 } from "@/shared/ui/dropdown-menu";
 import type { DocumentSummary } from "@/lib/api/types";
 import { plural, relativeTime } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/lib/utils";
 import { RecipientStack, signingProgress } from "./recipient-stack";
 import { StatusBadge } from "./status-badge";
 

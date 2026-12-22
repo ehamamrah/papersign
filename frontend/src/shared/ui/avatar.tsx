@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/lib/utils";
 
 const hues = [
   "bg-indigo-100 text-indigo-700",

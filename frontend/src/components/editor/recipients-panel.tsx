@@ -13,7 +13,7 @@ import { documentsApi } from "@/lib/api/documents";
 import type { Document, Recipient } from "@/lib/api/types";
 import type { RecipientColor } from "@/lib/colors";
 import { plural } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/lib/utils";
 
 interface FormState {
   name: string;

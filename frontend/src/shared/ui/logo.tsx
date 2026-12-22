@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/lib/utils";
 
 export function LogoMark({ className }: { className?: string }) {
   const gid = `ps-g-${useId().replace(/:/g, "")}`;

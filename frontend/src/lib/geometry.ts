@@ -1,5 +1,5 @@
 import type { FieldType } from "./api/types";
-import { clamp } from "./utils";
+import { clamp } from "@/shared/lib/utils";
 
 /** Normalized box: fractions of the displayed page, origin top-left (see contracts README). */
 export interface Box {

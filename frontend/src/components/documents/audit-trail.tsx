@@ -1,7 +1,7 @@
 import { Ban, CheckCircle2, Eye, FilePlus2, FileCheck2, Mail, BellRing, PenLine, Send, XCircle } from "lucide-react";
 import type { AuditAction, AuditEvent } from "@/lib/api/types";
 import { auditActionLabel, dateTime, relativeTime } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/lib/utils";
 
 const meta: Record<AuditAction, { icon: React.ReactNode; tone: string }> = {
   document_created: { icon: <FilePlus2 />, tone: "bg-slate-100 text-slate-500" },

@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/lib/utils";
 
 export function Card({ className, ...rest }: React.HTMLAttributes<HTMLDivElement>) {
   return <div className={cn("rounded-2xl border border-slate-200/80 bg-white shadow-card", className)} {...rest} />;

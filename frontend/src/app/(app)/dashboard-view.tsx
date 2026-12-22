@@ -17,8 +17,8 @@ import { documentsApi } from "@/lib/api/documents";
 import { DOCUMENT_STATUSES, type DocumentStatus, type DocumentSummary } from "@/lib/api/types";
 import { useAuth } from "@/lib/auth";
 import { documentStatusTab } from "@/lib/format";
-import { useDebouncedValue } from "@/lib/hooks";
-import { cn } from "@/lib/utils";
+import { useDebouncedValue } from "@/shared/lib/hooks";
+import { cn } from "@/shared/lib/utils";
 
 const PER_PAGE = 20;
 

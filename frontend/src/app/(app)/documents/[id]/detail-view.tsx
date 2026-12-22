@@ -44,8 +44,8 @@ import { documentsApi } from "@/lib/api/documents";
 import type { Document } from "@/lib/api/types";
 import { colorMap, neutralColor } from "@/lib/colors";
 import { dateTime, fileSize, plural, relativeTime } from "@/lib/format";
-import { useDocumentTitle } from "@/lib/hooks";
-import { clamp } from "@/lib/utils";
+import { useDocumentTitle } from "@/shared/lib/hooks";
+import { clamp } from "@/shared/lib/utils";
 
 function needsPolling(d: Document | undefined) {
   return Boolean(d && (d.status === "sent" || (d.status === "completed" && !d.has_signed_file)));

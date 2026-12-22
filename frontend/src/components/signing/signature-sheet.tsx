@@ -6,7 +6,7 @@ import type SignaturePadType from "signature_pad";
 import { Button } from "@/shared/ui/button";
 import { Dialog } from "@/shared/ui/dialog";
 import { SIGNATURE_FONTS, type SignatureFontId, trimCanvasToDataUrl, typedSignatureToDataUrl } from "@/lib/signature";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/lib/utils";
 
 type Mode = "draw" | "type";
 

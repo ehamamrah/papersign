@@ -21,9 +21,9 @@ import { ApiError, errorMessage } from "@/lib/api/client";
 import { signingApi } from "@/lib/api/signing";
 import type { Field, SigningSession } from "@/lib/api/types";
 import { todayISO } from "@/lib/format";
-import { useDocumentTitle, useMediaQuery } from "@/lib/hooks";
+import { useDocumentTitle, useMediaQuery } from "@/shared/lib/hooks";
 import { initialsFromName } from "@/lib/signature";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/lib/utils";
 
 type Outcome = { kind: "signed"; session: SigningSession } | { kind: "declined"; session: SigningSession };
 
