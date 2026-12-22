@@ -1,7 +1,7 @@
 "use client";
 
 import * as DM from "@radix-ui/react-dropdown-menu";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/lib/utils";
 
 export const DropdownMenu = DM.Root;
 export const DropdownMenuTrigger = DM.Trigger;

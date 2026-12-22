@@ -12,7 +12,7 @@ import { useToast } from "@/shared/ui/toaster";
 import { ApiError, errorMessage } from "@/lib/api/client";
 import { documentsApi } from "@/lib/api/documents";
 import { fileSize } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/lib/utils";
 
 const MAX_BYTES = 20 * 1024 * 1024;
 

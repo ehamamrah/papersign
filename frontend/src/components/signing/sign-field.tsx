@@ -5,7 +5,7 @@ import { FieldIcon } from "../editor/field-meta";
 import type { Field } from "@/lib/api/types";
 import { fieldTypeLabel } from "@/lib/format";
 import { boxStyle } from "@/lib/geometry";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/lib/utils";
 
 export function isFilled(field: Field, value: string | undefined) {
   if (!value) return false;

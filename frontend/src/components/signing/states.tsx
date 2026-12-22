@@ -10,7 +10,7 @@ import { useToast } from "@/shared/ui/toaster";
 import { errorMessage } from "@/lib/api/client";
 import { signingApi } from "@/lib/api/signing";
 import type { SigningSession } from "@/lib/api/types";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/lib/utils";
 
 function Screen({
   icon,

@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
 import { useAuth } from "@/lib/auth";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/lib/utils";
 
 export function UserMenu({ compact, className }: { compact?: boolean; className?: string }) {
   const { user, isAdmin, logout } = useAuth();

@@ -35,8 +35,8 @@ import type { Document, FieldType } from "@/lib/api/types";
 import { colorMap, neutralColor } from "@/lib/colors";
 import { fieldTypeLabel } from "@/lib/format";
 import { defaultSize, toNormalized } from "@/lib/geometry";
-import { useDocumentTitle, useLatest } from "@/lib/hooks";
-import { clamp, cn } from "@/lib/utils";
+import { useDocumentTitle, useLatest } from "@/shared/lib/hooks";
+import { clamp, cn } from "@/shared/lib/utils";
 
 interface Ghost {
   type: FieldType;

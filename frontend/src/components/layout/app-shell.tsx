@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { buttonClasses } from "@/shared/ui/button";
 import { Logo } from "@/shared/ui/logo";
 import { useAuth } from "@/lib/auth";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/lib/utils";
 import { UserMenu } from "./user-menu";
 
 interface NavItem {

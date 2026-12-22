@@ -10,7 +10,7 @@ import { documentsApi } from "@/lib/api/documents";
 import type { Document, Recipient } from "@/lib/api/types";
 import type { RecipientColor } from "@/lib/colors";
 import { dateTime, relativeTime } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/lib/utils";
 import { RecipientStatusBadge } from "./status-badge";
 
 function Step({ icon, label, at, tone }: { icon: React.ReactNode; label: string; at: string | null; tone: string }) {

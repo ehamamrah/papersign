@@ -4,7 +4,7 @@ import { ArrowLeft, Check, Minus, Plus, Save, Send } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Spinner } from "@/shared/ui/spinner";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/lib/utils";
 
 export function EditorToolbar({
   title,

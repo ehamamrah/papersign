@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { renderPage, type PageSize, type PDFDocumentProxy, type RenderTask } from "@/lib/pdf";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/lib/utils";
 
 /**
  * One PDF page: reserves its exact displayed size, renders a HiDPI canvas lazily when near the
