@@ -3,13 +3,7 @@
 import { Check, Signature } from "lucide-react";
 import { boxStyle, type Field, FieldIcon, fieldTypeLabel } from "@/entities/document";
 import { cn } from "@/shared/lib/utils";
-
-export function isFilled(field: Field, value: string | undefined) {
-  if (!value) return false;
-  if (field.field_type === "checkbox") return value === "true";
-  return value.trim().length > 0;
-}
-
+import { isFilled } from "../model/signing-form";
 
 /**
  * A field overlay on the signing page. The visible box keeps the exact geometry; an invisible
