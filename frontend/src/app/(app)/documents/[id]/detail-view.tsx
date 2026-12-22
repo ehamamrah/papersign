@@ -25,7 +25,8 @@ import { RecipientList } from "@/components/documents/recipient-list";
 import { StatusBadge } from "@/components/documents/status-badge";
 import { PdfPages } from "@/shared/pdf/pdf-pages";
 import { PdfError, PdfSkeleton } from "@/shared/pdf/pdf-states";
-import { useElementWidth, usePdf } from "@/shared/pdf/use-pdf";
+import { useElementWidth } from "@/shared/lib/use-element-width";
+import { usePdf } from "@/shared/pdf/use-pdf";
 import { Button, buttonClasses } from "@/shared/ui/button";
 import { Card, CardHeader } from "@/shared/ui/card";
 import { useConfirm } from "@/shared/ui/confirm-dialog";
@@ -225,7 +226,7 @@ export function DetailView() {
           <div className="bg-slate-100/70 p-3 sm:p-6">
             <div ref={setPreviewEl} className="mx-auto w-full max-w-[760px]">
               {pdf.error ? (
-                <PdfError error={pdf.error} />
+                <PdfError message={errorMessage(pdf.error, "The file may be damaged.")} />
               ) : !pdf.doc || previewWidth === 0 ? (
                 <PdfSkeleton width={Math.max(200, previewWidth)} />
               ) : (

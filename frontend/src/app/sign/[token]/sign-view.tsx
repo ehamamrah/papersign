@@ -6,7 +6,8 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PdfPages } from "@/shared/pdf/pdf-pages";
 import { PdfError, PdfSkeleton } from "@/shared/pdf/pdf-states";
-import { useElementWidth, usePdf } from "@/shared/pdf/use-pdf";
+import { useElementWidth } from "@/shared/lib/use-element-width";
+import { usePdf } from "@/shared/pdf/use-pdf";
 import { FieldSheet } from "@/components/signing/field-sheet";
 import { ProgressHeader } from "@/components/signing/progress-header";
 import { isFilled, SignField } from "@/components/signing/sign-field";
@@ -268,7 +269,7 @@ export function SignView() {
         <div ref={setPagesEl} className="w-full">
           {pdf.error ? (
             <div className="rounded-2xl bg-white">
-              <PdfError error={pdf.error} />
+              <PdfError message={errorMessage(pdf.error, "The file may be damaged.")} />
             </div>
           ) : !pdf.doc || pageWidth === 0 ? (
             <PdfSkeleton width={Math.max(280, pageWidth)} />
