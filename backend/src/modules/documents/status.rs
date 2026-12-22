@@ -9,6 +9,11 @@
 use std::fmt;
 
 use serde::Serialize;
+use sqlx::{
+    Decode, Postgres, Type,
+    error::BoxDynError,
+    postgres::{PgTypeInfo, PgValueRef},
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -91,6 +96,10 @@ impl RecipientStatus {
         }
     }
 
+    fn parse(value: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|s| s.as_str() == value)
+    }
+
     pub fn can_become(self, next: Self) -> bool {
         matches!(
             (self, next),
@@ -131,38 +140,32 @@ pub fn signing_block(document: DocumentStatus, recipient: RecipientStatus) -> Op
     }
 }
 
-/// A status read from the database that this version doesn't know.
-#[derive(Debug, thiserror::Error)]
-#[error("unknown {kind} status {value:?}")]
-pub struct UnknownStatus {
-    kind: &'static str,
-    value: String,
+/// Statuses are stored as text. A value this version doesn't know is a decoding
+/// error, so the request fails instead of guessing.
+macro_rules! stored_as_text {
+    ($status:ty) => {
+        impl Type<Postgres> for $status {
+            fn type_info() -> PgTypeInfo {
+                <&str as Type<Postgres>>::type_info()
+            }
+
+            fn compatible(ty: &PgTypeInfo) -> bool {
+                <&str as Type<Postgres>>::compatible(ty)
+            }
+        }
+
+        impl<'r> Decode<'r, Postgres> for $status {
+            fn decode(value: PgValueRef<'r>) -> Result<Self, BoxDynError> {
+                let text = <&str as Decode<Postgres>>::decode(value)?;
+                Self::parse(text)
+                    .ok_or_else(|| format!("unknown {} {text:?}", stringify!($status)).into())
+            }
+        }
+    };
 }
 
-impl TryFrom<String> for DocumentStatus {
-    type Error = UnknownStatus;
-
-    fn try_from(value: String) -> Result<Self, Self::Error> {
-        Self::parse(&value).ok_or(UnknownStatus {
-            kind: "document",
-            value,
-        })
-    }
-}
-
-impl TryFrom<String> for RecipientStatus {
-    type Error = UnknownStatus;
-
-    fn try_from(value: String) -> Result<Self, Self::Error> {
-        Self::ALL
-            .into_iter()
-            .find(|s| s.as_str() == value)
-            .ok_or(UnknownStatus {
-                kind: "recipient",
-                value,
-            })
-    }
-}
+stored_as_text!(DocumentStatus);
+stored_as_text!(RecipientStatus);
 
 impl fmt::Display for DocumentStatus {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
