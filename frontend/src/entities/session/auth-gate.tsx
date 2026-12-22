@@ -12,14 +12,15 @@ function here() {
 
 /** Client-side guard for the authenticated app. Redirects to /setup or /login as needed. */
 export function RequireAuth({ children, fallback }: { children: React.ReactNode; fallback?: React.ReactNode }) {
-  const { status, needsSetup } = useAuth();
+  const { status, ended, needsSetup } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
     if (status !== "anonymous") return;
     if (needsSetup) router.replace("/setup");
-    else router.replace(`/login?next=${encodeURIComponent(here())}`);
-  }, [status, needsSetup, router]);
+    else if (ended === "signed-out") router.replace("/login");
+    else router.replace(`/login?next=${encodeURIComponent(here())}${ended === "expired" ? "&expired=1" : ""}`);
+  }, [status, ended, needsSetup, router]);
 
   if (status !== "authenticated") return fallback ?? <FullPageLoader />;
   return <>{children}</>;
