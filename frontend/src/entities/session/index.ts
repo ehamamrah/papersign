@@ -1,1 +1,1 @@
-export { AuthProvider, safeNext, useAuth } from "./auth-provider";
+export { AuthProvider, useAuth } from "./auth-provider";

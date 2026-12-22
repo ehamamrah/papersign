@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { LoginForm } from "./login-form";
+import { LoginForm } from "@/features/auth";
 
 // Client-rendered behind the auth gate, which withholds the page until the session is known.
 export const instant = false;

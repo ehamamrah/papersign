@@ -4,10 +4,11 @@ import { AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { safeNext, useAuth } from "@/entities/session";
+import { useAuth } from "@/entities/session";
 import { errorMessage } from "@/shared/api";
 import { Button } from "@/shared/ui/button";
 import { Field, Input } from "@/shared/ui/input";
+import { safeNext } from "../safe-next";
 
 export function LoginForm() {
   const { login, needsSetup } = useAuth();
