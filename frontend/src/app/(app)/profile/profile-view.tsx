@@ -4,7 +4,7 @@ import type { ProfileUpdate } from "@/features/profile/types";
 import { useState } from "react";
 import { useAuth } from "@/entities/session";
 import { updateProfile } from "@/features/profile/api";
-import { shortDate } from "@/lib/format";
+import { shortDate } from "@/shared/lib/format";
 import { ApiError, errorMessage } from "@/shared/api";
 import { Avatar } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";

@@ -9,9 +9,9 @@ import type {
   FieldInput,
   Recipient,
   RecipientStatus,
-  SigningSession,
-} from "@/entities/document/types";
+} from "@/entities/document";
 import type { User } from "@/entities/user";
+import type { SigningSession } from "@/features/signing/types";
 import { ApiError, type RequestOptions } from "@/shared/api";
 
 type MockRecipient = Recipient & { token: string };

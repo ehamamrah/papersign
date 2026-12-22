@@ -1,13 +1,5 @@
-import type { FieldType } from "@/entities/document/types";
+import type { Box, FieldType } from "@/entities/document";
 import { clamp } from "@/shared/lib/utils";
-
-/** Normalized box: fractions of the displayed page, origin top-left (see contracts README). */
-export interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
 
 const round = (v: number) => Math.round(v * 1e5) / 1e5;
 
@@ -29,10 +21,6 @@ export function clampBox(b: Box, minW = 0.01, minH = 0.01): Box {
 /** Client point -> normalized coordinates relative to an element's rect (may be outside 0..1). */
 export function toNormalized(clientX: number, clientY: number, rect: DOMRect) {
   return { x: (clientX - rect.left) / rect.width, y: (clientY - rect.top) / rect.height };
-}
-
-export function boxStyle(b: Box): React.CSSProperties {
-  return { left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: `${b.width * 100}%`, height: `${b.height * 100}%` };
 }
 
 /** Default sizes as fractions of the page WIDTH; height is converted with the page aspect. */

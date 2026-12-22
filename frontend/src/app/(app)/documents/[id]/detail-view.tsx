@@ -22,10 +22,14 @@ import { useMemo, useState } from "react";
 import { AuditTrail } from "@/components/documents/audit-trail";
 import { FieldValue } from "@/components/documents/field-value";
 import { RecipientList } from "@/components/documents/recipient-list";
-import { StatusBadge } from "@/components/documents/status-badge";
+import { colorMap, type Document, documentsApi, neutralColor, StatusBadge } from "@/entities/document";
+import { errorMessage } from "@/shared/api";
+import { dateTime, fileSize, plural, relativeTime } from "@/shared/lib/format";
+import { useDocumentTitle } from "@/shared/lib/hooks";
+import { useElementWidth } from "@/shared/lib/use-element-width";
+import { clamp } from "@/shared/lib/utils";
 import { PdfPages } from "@/shared/pdf/pdf-pages";
 import { PdfError, PdfSkeleton } from "@/shared/pdf/pdf-states";
-import { useElementWidth } from "@/shared/lib/use-element-width";
 import { usePdf } from "@/shared/pdf/use-pdf";
 import { Button, buttonClasses } from "@/shared/ui/button";
 import { Card, CardHeader } from "@/shared/ui/card";
@@ -40,13 +44,6 @@ import {
 import { EmptyState } from "@/shared/ui/empty-state";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { useToast } from "@/shared/ui/toaster";
-import { errorMessage } from "@/shared/api";
-import { documentsApi } from "@/lib/api/documents";
-import type { Document } from "@/entities/document/types";
-import { colorMap, neutralColor } from "@/lib/colors";
-import { dateTime, fileSize, plural, relativeTime } from "@/lib/format";
-import { useDocumentTitle } from "@/shared/lib/hooks";
-import { clamp } from "@/shared/lib/utils";
 
 function needsPolling(d: Document | undefined) {
   return Boolean(d && (d.status === "sent" || (d.status === "completed" && !d.has_signed_file)));

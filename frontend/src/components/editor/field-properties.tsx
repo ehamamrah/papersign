@@ -1,15 +1,19 @@
 "use client";
 
 import { AlertCircle, Copy, MousePointerClick, Trash2 } from "lucide-react";
+import {
+  FIELD_TYPES,
+  FieldIcon,
+  type FieldType,
+  fieldTypeLabel,
+  type Recipient,
+  type RecipientColor,
+} from "@/entities/document";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Select } from "@/shared/ui/select";
 import { SwitchRow } from "@/shared/ui/switch";
-import { FIELD_TYPES, type FieldType, type Recipient } from "@/entities/document/types";
-import type { RecipientColor } from "@/lib/colors";
-import { fieldTypeLabel } from "@/lib/format";
 import type { EditorField } from "./editor-state";
-import { FieldIcon } from "./field-meta";
 
 const labelPlaceholder: Record<FieldType, string> = {
   signature: "e.g. Tenant signature",

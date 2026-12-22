@@ -1,17 +1,20 @@
 "use client";
 
-import { BellRing, Check, Copy, Eye, Mail, X, Clock } from "lucide-react";
+import { BellRing, Check, Clock, Copy, Eye, Mail, X } from "lucide-react";
 import { useState } from "react";
+import {
+  type Document,
+  documentsApi,
+  type Recipient,
+  type RecipientColor,
+  RecipientStatusBadge,
+} from "@/entities/document";
+import { errorMessage } from "@/shared/api";
+import { dateTime, relativeTime } from "@/shared/lib/format";
+import { cn } from "@/shared/lib/utils";
 import { Avatar } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
 import { useToast } from "@/shared/ui/toaster";
-import { errorMessage } from "@/shared/api";
-import { documentsApi } from "@/lib/api/documents";
-import type { Document, Recipient } from "@/entities/document/types";
-import type { RecipientColor } from "@/lib/colors";
-import { dateTime, relativeTime } from "@/lib/format";
-import { cn } from "@/shared/lib/utils";
-import { RecipientStatusBadge } from "./status-badge";
 
 function Step({ icon, label, at, tone }: { icon: React.ReactNode; label: string; at: string | null; tone: string }) {
   if (!at) return null;

@@ -1,43 +1,47 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { MousePointerClick, Plus, Settings2, Trash2, Users, Copy } from "lucide-react";
+import { Copy, MousePointerClick, Plus, Settings2, Trash2, Users } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import {
+  type EditorField,
   editorReducer,
   fromServer,
   initialEditorState,
   makeField,
   mapFieldErrors,
   toInput,
-  type EditorField,
 } from "@/components/editor/editor-state";
 import { EditorToolbar } from "@/components/editor/editor-toolbar";
-import { FieldBox, type DropTarget } from "@/components/editor/field-box";
-import { FieldIcon } from "@/components/editor/field-meta";
+import { type DropTarget, FieldBox } from "@/components/editor/field-box";
 import { FieldPalette } from "@/components/editor/field-palette";
 import { FieldProperties, PropertiesEmpty } from "@/components/editor/field-properties";
 import { RecipientsPanel } from "@/components/editor/recipients-panel";
 import { SendDialog } from "@/components/editor/send-dialog";
-import { FullPageLoader } from "@/shared/ui/full-page-loader";
+import {
+  colorMap,
+  type Document,
+  documentsApi,
+  FieldIcon,
+  type FieldType,
+  fieldTypeLabel,
+  neutralColor,
+} from "@/entities/document";
+import { defaultSize, toNormalized } from "@/features/document-editor/model/geometry";
+import { ApiError, errorMessage } from "@/shared/api";
+import { useDocumentTitle, useLatest } from "@/shared/lib/hooks";
+import { useElementWidth } from "@/shared/lib/use-element-width";
+import { clamp, cn } from "@/shared/lib/utils";
 import { PdfPages } from "@/shared/pdf/pdf-pages";
 import { PdfError, PdfSkeleton } from "@/shared/pdf/pdf-states";
-import { useElementWidth } from "@/shared/lib/use-element-width";
 import { usePdf } from "@/shared/pdf/use-pdf";
 import { Button, buttonClasses } from "@/shared/ui/button";
 import { useConfirm } from "@/shared/ui/confirm-dialog";
 import { Dialog } from "@/shared/ui/dialog";
 import { EmptyState } from "@/shared/ui/empty-state";
+import { FullPageLoader } from "@/shared/ui/full-page-loader";
 import { useToast } from "@/shared/ui/toaster";
-import { ApiError, errorMessage } from "@/shared/api";
-import { documentsApi } from "@/lib/api/documents";
-import type { Document, FieldType } from "@/entities/document/types";
-import { colorMap, neutralColor } from "@/lib/colors";
-import { fieldTypeLabel } from "@/lib/format";
-import { defaultSize, toNormalized } from "@/lib/geometry";
-import { useDocumentTitle, useLatest } from "@/shared/lib/hooks";
-import { clamp, cn } from "@/shared/lib/utils";
 
 interface Ghost {
   type: FieldType;

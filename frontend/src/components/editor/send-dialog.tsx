@@ -2,16 +2,14 @@
 
 import { AlertTriangle, Mail, Send } from "lucide-react";
 import { useState } from "react";
+import { type Document, documentsApi, type RecipientColor } from "@/entities/document";
+import { ApiError, errorMessage, humanize } from "@/shared/api";
+import { plural } from "@/shared/lib/format";
 import { Avatar } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
 import { Dialog } from "@/shared/ui/dialog";
 import { Textarea } from "@/shared/ui/input";
 import { SwitchRow } from "@/shared/ui/switch";
-import { ApiError, errorMessage, humanize } from "@/shared/api";
-import { documentsApi } from "@/lib/api/documents";
-import type { Document } from "@/entities/document/types";
-import type { RecipientColor } from "@/lib/colors";
-import { plural } from "@/lib/format";
 
 export function SendDialog({
   doc,

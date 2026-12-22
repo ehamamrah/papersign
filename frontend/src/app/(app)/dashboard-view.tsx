@@ -1,14 +1,18 @@
 "use client";
 
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, FileUp, Plus, Search, SearchX, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DocumentRow } from "@/components/documents/document-row";
-import { DOCUMENT_STATUSES, type DocumentStatus, type DocumentSummary } from "@/entities/document/types";
+import {
+  DOCUMENT_STATUSES,
+  documentsApi,
+  type DocumentStatus,
+  documentStatusTab,
+  type DocumentSummary,
+} from "@/entities/document";
 import { useAuth } from "@/entities/session";
-import { documentsApi } from "@/lib/api/documents";
-import { documentStatusTab } from "@/lib/format";
 import { errorMessage } from "@/shared/api";
 import { useDebouncedValue } from "@/shared/lib/hooks";
 import { cn } from "@/shared/lib/utils";

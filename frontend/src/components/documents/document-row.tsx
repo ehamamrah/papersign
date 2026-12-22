@@ -3,6 +3,9 @@
 import { Download, Eye, FileText, MoreHorizontal, PencilLine, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { type DocumentSummary, StatusBadge } from "@/entities/document";
+import { plural, relativeTime } from "@/shared/lib/format";
+import { cn } from "@/shared/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,11 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-import type { DocumentSummary } from "@/entities/document/types";
-import { plural, relativeTime } from "@/lib/format";
-import { cn } from "@/shared/lib/utils";
 import { RecipientStack, signingProgress } from "./recipient-stack";
-import { StatusBadge } from "./status-badge";
 
 const iconTone: Record<DocumentSummary["status"], string> = {
   draft: "bg-slate-100 text-slate-500",

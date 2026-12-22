@@ -1,6 +1,6 @@
-import { Ban, CheckCircle2, Eye, FilePlus2, FileCheck2, Mail, BellRing, PenLine, Send, XCircle } from "lucide-react";
-import type { AuditAction, AuditEvent } from "@/entities/document/types";
-import { auditActionLabel, dateTime, relativeTime } from "@/lib/format";
+import { Ban, BellRing, CheckCircle2, Eye, FileCheck2, FilePlus2, Mail, PenLine, Send, XCircle } from "lucide-react";
+import { type AuditAction, auditActionLabel, type AuditEvent } from "@/entities/document";
+import { dateTime, relativeTime } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
 
 const meta: Record<AuditAction, { icon: React.ReactNode; tone: string }> = {

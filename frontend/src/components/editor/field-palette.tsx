@@ -1,10 +1,17 @@
 "use client";
 
-import { FIELD_TYPES, type FieldType } from "@/entities/document/types";
-import type { RecipientColor } from "@/lib/colors";
-import { fieldTypeLabel } from "@/lib/format";
+import { FIELD_TYPES, FieldIcon, type FieldType, fieldTypeLabel, type RecipientColor } from "@/entities/document";
 import { cn } from "@/shared/lib/utils";
-import { FieldIcon, fieldHint } from "./field-meta";
+
+const fieldHint: Record<FieldType, string> = {
+  signature: "Drawn or typed signature",
+  initials: "Signer's initials",
+  date: "Pre-filled with the signing date",
+  text: "Free text the signer types",
+  checkbox: "Tick box",
+  name: "Pre-filled with the signer's name",
+  email: "Pre-filled with the signer's email",
+};
 
 export function FieldPalette({
   color,
