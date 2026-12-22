@@ -20,7 +20,7 @@ import { Textarea } from "@/shared/ui/input";
 import { useToast } from "@/shared/ui/toaster";
 import { ApiError, errorMessage } from "@/shared/api";
 import { signingApi } from "@/lib/api/signing";
-import type { Field, SigningSession } from "@/lib/api/types";
+import type { Field, SigningSession } from "@/entities/document/types";
 import { todayISO } from "@/lib/format";
 import { useDocumentTitle, useMediaQuery } from "@/shared/lib/hooks";
 import { initialsFromName } from "@/lib/signature";

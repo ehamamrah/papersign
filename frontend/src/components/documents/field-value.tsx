@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
 import { FieldIcon } from "../editor/field-meta";
-import type { Field } from "@/lib/api/types";
+import type { Field } from "@/entities/document/types";
 import type { RecipientColor } from "@/lib/colors";
 import { fieldTypeLabel } from "@/lib/format";
 import { boxStyle } from "@/lib/geometry";

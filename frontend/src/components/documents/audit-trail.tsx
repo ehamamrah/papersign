@@ -1,5 +1,5 @@
 import { Ban, CheckCircle2, Eye, FilePlus2, FileCheck2, Mail, BellRing, PenLine, Send, XCircle } from "lucide-react";
-import type { AuditAction, AuditEvent } from "@/lib/api/types";
+import type { AuditAction, AuditEvent } from "@/entities/document/types";
 import { auditActionLabel, dateTime, relativeTime } from "@/lib/format";
 import { cn } from "@/shared/lib/utils";
 

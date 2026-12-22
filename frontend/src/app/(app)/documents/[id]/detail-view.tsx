@@ -42,7 +42,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { useToast } from "@/shared/ui/toaster";
 import { errorMessage } from "@/shared/api";
 import { documentsApi } from "@/lib/api/documents";
-import type { Document } from "@/lib/api/types";
+import type { Document } from "@/entities/document/types";
 import { colorMap, neutralColor } from "@/lib/colors";
 import { dateTime, fileSize, plural, relativeTime } from "@/lib/format";
 import { useDocumentTitle } from "@/shared/lib/hooks";

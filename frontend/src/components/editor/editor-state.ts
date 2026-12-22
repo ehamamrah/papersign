@@ -1,4 +1,4 @@
-import type { Field, FieldInput, FieldType } from "@/lib/api/types";
+import type { Field, FieldInput, FieldType } from "@/entities/document/types";
 import { clampBox, type Box } from "@/lib/geometry";
 
 /** A field as edited locally: the API input shape plus a stable client id. */

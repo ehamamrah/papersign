@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { safeNext, useAuth } from "@/lib/auth";
+import { safeNext, useAuth } from "@/entities/session";
 import { FullPageLoader } from "@/shared/ui/full-page-loader";
 
 function here() {

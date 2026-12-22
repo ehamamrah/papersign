@@ -5,7 +5,7 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Select } from "@/shared/ui/select";
 import { SwitchRow } from "@/shared/ui/switch";
-import { FIELD_TYPES, type FieldType, type Recipient } from "@/lib/api/types";
+import { FIELD_TYPES, type FieldType, type Recipient } from "@/entities/document/types";
 import type { RecipientColor } from "@/lib/colors";
 import { fieldTypeLabel } from "@/lib/format";
 import type { EditorField } from "./editor-state";

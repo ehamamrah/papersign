@@ -2,7 +2,7 @@
 
 import { Check, Signature } from "lucide-react";
 import { FieldIcon } from "../editor/field-meta";
-import type { Field } from "@/lib/api/types";
+import type { Field } from "@/entities/document/types";
 import { fieldTypeLabel } from "@/lib/format";
 import { boxStyle } from "@/lib/geometry";
 import { cn } from "@/shared/lib/utils";

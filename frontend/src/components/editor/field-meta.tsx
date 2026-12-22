@@ -1,5 +1,5 @@
 import { AtSign, CalendarDays, CaseSensitive, Signature, SquareCheckBig, TextCursorInput, UserRound } from "lucide-react";
-import type { FieldType } from "@/lib/api/types";
+import type { FieldType } from "@/entities/document/types";
 
 export const fieldIcon: Record<FieldType, React.ComponentType<{ className?: string }>> = {
   signature: Signature,

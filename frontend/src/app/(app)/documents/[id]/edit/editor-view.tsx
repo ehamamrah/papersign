@@ -32,7 +32,7 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import { useToast } from "@/shared/ui/toaster";
 import { ApiError, errorMessage } from "@/shared/api";
 import { documentsApi } from "@/lib/api/documents";
-import type { Document, FieldType } from "@/lib/api/types";
+import type { Document, FieldType } from "@/entities/document/types";
 import { colorMap, neutralColor } from "@/lib/colors";
 import { fieldTypeLabel } from "@/lib/format";
 import { defaultSize, toNormalized } from "@/lib/geometry";

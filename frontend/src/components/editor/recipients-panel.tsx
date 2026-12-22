@@ -10,7 +10,7 @@ import { SwitchRow } from "@/shared/ui/switch";
 import { useToast } from "@/shared/ui/toaster";
 import { ApiError, errorMessage } from "@/shared/api";
 import { documentsApi } from "@/lib/api/documents";
-import type { Document, Recipient } from "@/lib/api/types";
+import type { Document, Recipient } from "@/entities/document/types";
 import type { RecipientColor } from "@/lib/colors";
 import { plural } from "@/lib/format";
 import { cn } from "@/shared/lib/utils";

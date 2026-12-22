@@ -1,6 +1,6 @@
 "use client";
 
-import { FIELD_TYPES, type FieldType } from "@/lib/api/types";
+import { FIELD_TYPES, type FieldType } from "@/entities/document/types";
 import type { RecipientColor } from "@/lib/colors";
 import { fieldTypeLabel } from "@/lib/format";
 import { cn } from "@/shared/lib/utils";

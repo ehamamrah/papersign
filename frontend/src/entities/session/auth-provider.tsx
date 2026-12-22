@@ -1,11 +1,12 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { authApi } from "./api/auth";
+import { useQueryClient } from "@tanstack/react-query";
+import type { User } from "@/entities/user";
 import { getToken, setToken, setUnauthorizedHandler } from "@/shared/api";
-import type { SetupRequest, User } from "./api/types";
+import { authApi } from "./api";
+import type { SetupRequest } from "./types";
 
 type Status = "loading" | "authenticated" | "anonymous";
 
