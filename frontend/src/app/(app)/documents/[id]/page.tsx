@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DetailView } from "./detail-view";
+import { DetailView } from "@/features/document-detail";
 
 // Client-rendered behind the auth gate, which withholds the page until the session is known.
 export const instant = false;

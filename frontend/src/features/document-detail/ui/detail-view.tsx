@@ -19,9 +19,9 @@ import {
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { AuditTrail } from "@/components/documents/audit-trail";
-import { FieldValue } from "@/components/documents/field-value";
-import { RecipientList } from "@/components/documents/recipient-list";
+import { AuditTrail } from "./audit-trail";
+import { FieldValue } from "./field-value";
+import { RecipientList } from "./recipient-list";
 import { colorMap, type Document, documentsApi, neutralColor, StatusBadge } from "@/entities/document";
 import { errorMessage } from "@/shared/api";
 import { dateTime, fileSize, plural, relativeTime } from "@/shared/lib/format";
