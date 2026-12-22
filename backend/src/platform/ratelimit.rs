@@ -6,7 +6,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use crate::error::AppError;
+use crate::platform::error::AppError;
 
 #[derive(Default)]
 pub struct RateLimiter {
