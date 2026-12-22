@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, Check, Minus, Plus, Save, Send } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Spinner } from "@/shared/ui/spinner";
 import { cn } from "@/shared/lib/utils";
@@ -28,11 +28,16 @@ export function EditorToolbar({
   onZoom: (z: number) => void;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
+  // Escape blurs the input before the cleared draft is rendered, so the blur has to be told to discard it.
+  const discard = useRef(false);
 
   async function commit() {
     if (draft === null) return;
     const t = draft.trim();
+    const discarded = discard.current;
+    discard.current = false;
     setDraft(null);
+    if (discarded) return;
     if (t && t !== title) await onRename(t);
   }
 
@@ -50,7 +55,7 @@ export function EditorToolbar({
           onKeyDown={(e) => {
             if (e.key === "Enter") (e.target as HTMLInputElement).blur();
             if (e.key === "Escape") {
-              setDraft(null);
+              discard.current = true;
               (e.target as HTMLInputElement).blur();
             }
           }}
@@ -116,7 +121,7 @@ export function EditorToolbar({
       <Button variant="outline" size="icon" onClick={onSave} disabled={!dirty || saving} className="sm:hidden" aria-label="Save">
         {saving ? <Spinner /> : <Save />}
       </Button>
-      <Button onClick={onSend}>
+      <Button onClick={onSend} aria-label="Send">
         <Send /> <span className="hidden sm:inline">Send</span>
       </Button>
     </header>
