@@ -157,3 +157,10 @@ export function mapFieldErrors(details: Record<string, string[]>, submitted: Edi
   }
   return { byField, general };
 }
+
+/** Recipient id -> number of fields. Recipients without fields are absent. */
+export function fieldCountsByRecipient(fields: EditorField[]): Map<number, number> {
+  const counts = new Map<number, number>();
+  for (const f of fields) counts.set(f.recipient_id, (counts.get(f.recipient_id) ?? 0) + 1);
+  return counts;
+}

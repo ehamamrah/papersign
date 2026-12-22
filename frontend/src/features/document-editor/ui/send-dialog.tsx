@@ -2,14 +2,14 @@
 
 import { AlertTriangle, Mail, Send } from "lucide-react";
 import { useState } from "react";
-import { type Document, documentsApi, type RecipientColor } from "@/entities/document";
-import { ApiError, errorMessage, humanize } from "@/shared/api";
+import { orderedRecipients, type Document, type RecipientColor } from "@/entities/document";
 import { plural } from "@/shared/lib/format";
 import { Avatar } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
 import { Dialog } from "@/shared/ui/dialog";
 import { Textarea } from "@/shared/ui/input";
 import { SwitchRow } from "@/shared/ui/switch";
+import { useSendDocument } from "../model/use-send-document";
 
 export function SendDialog({
   doc,
@@ -20,7 +20,7 @@ export function SendDialog({
   beforeSend,
   onSent,
 }: {
-  doc: Document;
+  doc: Pick<Document, "id" | "title" | "message" | "recipients" | "sequential_signing">;
   open: boolean;
   onOpenChange: (o: boolean) => void;
   fieldCounts: Map<number, number>;
@@ -31,8 +31,7 @@ export function SendDialog({
 }) {
   const [message, setMessage] = useState(doc.message ?? "");
   const [sequential, setSequential] = useState(doc.sequential_signing);
-  const [problems, setProblems] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
+  const { problems, busy, send } = useSendDocument({ doc, beforeSend, onSent });
 
   const missing = doc.recipients.filter((r) => !fieldCounts.get(r.id));
   const localProblems = [
@@ -40,34 +39,6 @@ export function SendDialog({
     ...missing.map((r) => `${r.name} has no fields yet. Every recipient needs at least one field.`),
   ];
   const shown = problems.length ? problems : localProblems;
-  const ordered = sequential
-    ? [...doc.recipients].sort((a, b) => a.signing_order - b.signing_order || a.id - b.id)
-    : doc.recipients;
-
-  async function send() {
-    setBusy(true);
-    setProblems([]);
-    try {
-      if (!(await beforeSend())) return;
-      const msg = message.trim() || null;
-      if (msg !== (doc.message ?? null) || sequential !== doc.sequential_signing) {
-        await documentsApi.update(doc.id, { message: msg, sequential_signing: sequential });
-      }
-      const sent = await documentsApi.send(doc.id);
-      onSent(sent);
-    } catch (e) {
-      if (e instanceof ApiError && (e.code === "not_ready" || e.code === "validation_failed")) {
-        const details = Object.entries(e.details).flatMap(([k, msgs]) =>
-          msgs.map((m) => (k === "base" || k === "fields" || k === "recipients" ? capitalize(m) : `${humanize(k)} ${m}`)),
-        );
-        setProblems(details.length ? details : [e.message]);
-      } else {
-        setProblems([errorMessage(e, "Couldn't send the document.")]);
-      }
-    } finally {
-      setBusy(false);
-    }
-  }
 
   return (
     <Dialog
@@ -83,7 +54,7 @@ export function SendDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
             Keep editing
           </Button>
-          <Button onClick={() => void send()} loading={busy} disabled={localProblems.length > 0}>
+          <Button onClick={() => void send({ message, sequential })} loading={busy} disabled={localProblems.length > 0}>
             <Send /> Send now
           </Button>
         </>
@@ -106,7 +77,7 @@ export function SendDialog({
         <div>
           <p className="mb-2 text-xs font-medium tracking-wide text-slate-500 uppercase">Recipients</p>
           <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
-            {ordered.map((r) => (
+            {orderedRecipients(doc.recipients, sequential).map((r) => (
               <li key={r.id} className="flex items-center gap-3 px-3 py-2.5">
                 {sequential ? (
                   <span
@@ -156,8 +127,4 @@ export function SendDialog({
       </div>
     </Dialog>
   );
-}
-
-function capitalize(s: string) {
-  return s.charAt(0).toUpperCase() + s.slice(1);
 }
