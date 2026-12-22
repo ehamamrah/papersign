@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/entities/session";
 import { ApiError, errorMessage } from "@/shared/api";
+import { isEmail } from "@/shared/lib/validation";
 import { Button } from "@/shared/ui/button";
 import { Field, Input } from "@/shared/ui/input";
 import { useToast } from "@/shared/ui/toaster";
@@ -25,7 +26,7 @@ export function SetupForm() {
     e.preventDefault();
     const local: Record<string, string> = {};
     if (!form.name.trim()) local.name = "Please enter your name.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) local.email = "Please enter a valid email.";
+    if (!isEmail(form.email.trim())) local.email = "Please enter a valid email.";
     if (form.password.length < 8) local.password = "Use at least 8 characters.";
     setErrors(local);
     if (Object.keys(local).length) return;

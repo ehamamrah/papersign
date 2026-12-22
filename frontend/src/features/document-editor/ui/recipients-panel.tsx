@@ -7,6 +7,7 @@ import { type Document, documentsApi, type Recipient, type RecipientColor } from
 import { ApiError, errorMessage } from "@/shared/api";
 import { plural } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
+import { isEmail } from "@/shared/lib/validation";
 import { Button } from "@/shared/ui/button";
 import { useConfirm } from "@/shared/ui/confirm-dialog";
 import { Input } from "@/shared/ui/input";
@@ -40,7 +41,7 @@ function RecipientForm({
     e.preventDefault();
     const local: Record<string, string> = {};
     if (!f.name.trim()) local.name = "Name is required";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) local.email = "Enter a valid email";
+    if (!isEmail(f.email.trim())) local.email = "Enter a valid email";
     if (sequential && !(Number(f.order) >= 1)) local.signing_order = "Order must be 1 or more";
     setErrors(local);
     if (Object.keys(local).length) return;

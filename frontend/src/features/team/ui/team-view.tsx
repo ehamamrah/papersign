@@ -8,6 +8,7 @@ import { useAuth } from "@/entities/session";
 import { type User, type UserRole, usersApi } from "@/entities/user";
 import { shortDate } from "@/shared/lib/format";
 import { ApiError, errorMessage } from "@/shared/api";
+import { isEmail } from "@/shared/lib/validation";
 import { Avatar } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";
 import { Button, buttonClasses } from "@/shared/ui/button";
@@ -70,7 +71,7 @@ function MemberDialog({
     e.preventDefault();
     const local: Record<string, string> = {};
     if (!f.name.trim()) local.name = "Name is required.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) local.email = "Enter a valid email.";
+    if (!isEmail(f.email.trim())) local.email = "Enter a valid email.";
     if (!editing && f.password.length < 8) local.password = "Use at least 8 characters.";
     if (editing && f.password && f.password.length < 8) local.password = "Use at least 8 characters.";
     setErrors(local);
