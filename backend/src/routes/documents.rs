@@ -20,6 +20,7 @@ use crate::{
         AUDIT_COLUMNS, AuditEvent, AuditEventJson, DOCUMENT_COLUMNS, DOCUMENT_STATUSES, Document,
         DocumentSummaryJson, OwnerRef, RECIPIENT_COLUMNS, Recipient,
     },
+    modules::documents::files,
     platform::{
         http::files::{content_disposition, pdf_response},
         pdf,
@@ -29,7 +30,6 @@ use crate::{
         documents, send,
     },
     state::AppState,
-    storage::Storage,
 };
 
 pub const MAX_UPLOAD_BYTES: usize = 20 * 1024 * 1024;
@@ -362,7 +362,7 @@ pub async fn create(
     let id: i64 = sqlx::query_scalar("SELECT nextval('documents_id_seq')")
         .fetch_one(&state.db)
         .await?;
-    let key = Storage::original_key(id);
+    let key = files::original_key(id);
     state.storage.write(&key, &bytes).await?;
 
     let result: AppResult<()> = async {
@@ -399,7 +399,7 @@ pub async fn create(
     }
     .await;
     if let Err(err) = result {
-        state.storage.delete_document(id).await;
+        files::delete_all(&*state.storage, id).await;
         return Err(err);
     }
 
@@ -499,7 +499,7 @@ pub async fn destroy(
         .execute(&mut *tx)
         .await?;
     tx.commit().await?;
-    state.storage.delete_document(doc.id).await;
+    files::delete_all(&*state.storage, doc.id).await;
     tracing::info!(document_id = doc.id, "document deleted");
     Ok(no_content())
 }
@@ -511,7 +511,7 @@ pub async fn file(
 ) -> AppResult<Response> {
     let doc = documents::find_visible(&state.db, &user, id).await?;
     pdf_response(
-        &state.storage,
+        &*state.storage,
         &doc.original_path,
         content_disposition("inline", &doc.file_name),
     )
@@ -530,7 +530,7 @@ pub async fn signed_file(
         ));
     };
     pdf_response(
-        &state.storage,
+        &*state.storage,
         path,
         content_disposition("attachment", &doc.signed_file_name()),
     )

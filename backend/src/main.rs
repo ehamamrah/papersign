@@ -29,7 +29,7 @@ use tokio::sync::watch;
 use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
 
 use crate::{
-    config::Config, jobs::JobQueue, ratelimit::RateLimiter, state::AppState, storage::Storage,
+    config::Config, jobs::JobQueue, ratelimit::RateLimiter, state::AppState, storage::LocalStorage,
 };
 
 #[tokio::main]
@@ -43,7 +43,7 @@ async fn main() -> anyhow::Result<()> {
 
     let db = db::connect(&config.database_url, config.db_max_connections).await?;
     tracing::info!("database ready, migrations applied");
-    let storage = Storage::new(config.storage_dir.clone()).await?;
+    let storage = Arc::new(LocalStorage::new(config.storage_dir.clone()).await?);
 
     let mailer = mail::Mailer::new(&config)?;
     let state = AppState {

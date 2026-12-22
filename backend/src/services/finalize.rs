@@ -8,6 +8,7 @@ use crate::{
     crypto,
     jobs::Job,
     models::{AUDIT_COLUMNS, AuditEvent},
+    modules::documents::files,
     modules::finalization::pdf::{
         self,
         certificate::{CertificateData, EventInfo, SignerInfo},
@@ -18,7 +19,6 @@ use crate::{
         documents,
     },
     state::AppState,
-    storage::Storage,
 };
 
 pub async fn run(state: &AppState, document_id: i64) -> anyhow::Result<()> {
@@ -108,7 +108,7 @@ pub async fn run(state: &AppState, document_id: i64) -> anyhow::Result<()> {
     .await
     .context("PDF task panicked")??;
     let sha256 = crypto::sha256_hex(&signed);
-    let key = Storage::signed_key(document.id);
+    let key = files::signed_key(document.id);
     state.storage.write(&key, &signed).await?;
 
     let mut tx = state.db.begin().await?;

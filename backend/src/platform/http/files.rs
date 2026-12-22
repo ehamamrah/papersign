@@ -5,7 +5,10 @@ use axum::{
     response::{IntoResponse, Response},
 };
 
-use crate::platform::{error::AppResult, storage::Storage};
+use crate::platform::{
+    error::AppResult,
+    storage::{FileStorage, StoredFile},
+};
 
 /// `inline; filename="..."; filename*=UTF-8''...`
 pub fn content_disposition(kind: &str, file_name: &str) -> HeaderValue {
@@ -37,21 +40,21 @@ pub fn content_disposition(kind: &str, file_name: &str) -> HeaderValue {
 /// Streams a stored PDF in 64 KiB chunks instead of loading the whole file
 /// (up to 20 MB) into memory for every download.
 pub async fn pdf_response(
-    storage: &Storage,
+    storage: &dyn FileStorage,
     key: &str,
     disposition: HeaderValue,
 ) -> AppResult<Response> {
     use tokio::io::AsyncReadExt;
 
-    let (file, len) = storage.open(key).await?;
-    let chunks = futures_util::stream::unfold(Some(file), |file| async move {
-        let mut file = file?;
+    let StoredFile { reader, len } = storage.open(key).await?;
+    let chunks = futures_util::stream::unfold(Some(reader), |reader| async move {
+        let mut reader = reader?;
         let mut buf = vec![0u8; 64 * 1024];
-        match file.read(&mut buf).await {
+        match reader.read(&mut buf).await {
             Ok(0) => None,
             Ok(n) => {
                 buf.truncate(n);
-                Some((Ok(bytes::Bytes::from(buf)), Some(file)))
+                Some((Ok(bytes::Bytes::from(buf)), Some(reader)))
             }
             // Yield the error once, then end the stream.
             Err(err) => Some((Err::<bytes::Bytes, _>(err), None)),
