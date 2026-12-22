@@ -21,9 +21,9 @@ import { FieldProperties, PropertiesEmpty } from "@/components/editor/field-prop
 import { RecipientsPanel } from "@/components/editor/recipients-panel";
 import { SendDialog } from "@/components/editor/send-dialog";
 import { FullPageLoader } from "@/shared/ui/full-page-loader";
-import { PdfPages } from "@/components/pdf/pdf-pages";
-import { PdfError, PdfSkeleton } from "@/components/pdf/pdf-states";
-import { useElementWidth, usePdf } from "@/components/pdf/use-pdf";
+import { PdfPages } from "@/shared/pdf/pdf-pages";
+import { PdfError, PdfSkeleton } from "@/shared/pdf/pdf-states";
+import { useElementWidth, usePdf } from "@/shared/pdf/use-pdf";
 import { Button, buttonClasses } from "@/shared/ui/button";
 import { useConfirm } from "@/shared/ui/confirm-dialog";
 import { Dialog } from "@/shared/ui/dialog";

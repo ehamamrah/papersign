@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { renderPage, type PageSize, type PDFDocumentProxy, type RenderTask } from "@/lib/pdf";
+import { renderPage, type PageSize, type PDFDocumentProxy, type RenderTask } from "./pdfjs";
 import { cn } from "@/shared/lib/utils";
 
 /**

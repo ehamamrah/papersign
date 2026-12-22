@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { allPageSizes, destroyPdf, loadPdf, type PageSize, type PDFDocumentProxy } from "@/lib/pdf";
+import { allPageSizes, destroyPdf, loadPdf, type PageSize, type PDFDocumentProxy } from "./pdfjs";
 
 interface PdfState {
   doc: PDFDocumentProxy | null;
