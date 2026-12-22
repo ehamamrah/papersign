@@ -1,20 +1,22 @@
 //! Builds each email PaperSign sends.
 
 use anyhow::Context;
-use lettre::message::Mailbox;
 use minijinja::context;
 
-use super::{Email, Mailer};
+use super::composer::Composer;
 use crate::{
     config::Config,
     models::{Document, Recipient, User},
-    timefmt,
+    platform::{
+        mail::{Email, Mailbox},
+        timefmt,
+    },
 };
 
 /// Signed PDFs smaller than this are attached to the completion email.
-pub const ATTACHMENT_LIMIT: usize = 10 * 1024 * 1024;
+const ATTACHMENT_LIMIT: usize = 10 * 1024 * 1024;
 
-pub fn mailbox(name: &str, email: &str) -> anyhow::Result<Mailbox> {
+fn mailbox(name: &str, email: &str) -> anyhow::Result<Mailbox> {
     Ok(Mailbox::new(
         Some(name.to_string()),
         email
@@ -24,14 +26,14 @@ pub fn mailbox(name: &str, email: &str) -> anyhow::Result<Mailbox> {
 }
 
 pub fn signing_request(
-    mailer: &Mailer,
+    composer: &Composer,
     config: &Config,
     document: &Document,
     owner: &User,
     recipient: &Recipient,
     reminder: bool,
 ) -> anyhow::Result<Email> {
-    let (html, text) = mailer.render(
+    let (html, text) = composer.render(
         "signing_request",
         context! {
             recipient_name => &recipient.name,
@@ -51,7 +53,7 @@ pub fn signing_request(
     };
     Ok(Email {
         to: mailbox(&recipient.name, &recipient.email)?,
-        from: mailer.on_behalf_of(&owner.name),
+        from: composer.on_behalf_of(&owner.name),
         reply_to: Some(mailbox(&owner.name, &owner.email)?),
         subject,
         html,
@@ -70,8 +72,8 @@ pub struct Cancellation<'a> {
     pub reason: Option<&'a str>,
 }
 
-pub fn cancelled(mailer: &Mailer, c: Cancellation<'_>) -> anyhow::Result<Email> {
-    let (html, text) = mailer.render(
+pub fn cancelled(composer: &Composer, c: Cancellation<'_>) -> anyhow::Result<Email> {
+    let (html, text) = composer.render(
         "cancelled",
         context! {
             recipient_name => c.recipient_name,
@@ -82,7 +84,7 @@ pub fn cancelled(mailer: &Mailer, c: Cancellation<'_>) -> anyhow::Result<Email> 
     )?;
     Ok(Email {
         to: mailbox(c.recipient_name, c.recipient_email)?,
-        from: mailer.on_behalf_of(c.sender_name),
+        from: composer.on_behalf_of(c.sender_name),
         reply_to: Some(mailbox(c.sender_name, c.sender_email)?),
         subject: format!("\"{}\" has been cancelled", c.title),
         html,
@@ -92,12 +94,12 @@ pub fn cancelled(mailer: &Mailer, c: Cancellation<'_>) -> anyhow::Result<Email> 
 }
 
 pub fn declined(
-    mailer: &Mailer,
+    composer: &Composer,
     document: &Document,
     owner: &User,
     recipient: &Recipient,
 ) -> anyhow::Result<Email> {
-    let (html, text) = mailer.render(
+    let (html, text) = composer.render(
         "declined",
         context! {
             owner_name => &owner.name,
@@ -109,7 +111,7 @@ pub fn declined(
     )?;
     Ok(Email {
         to: mailbox(&owner.name, &owner.email)?,
-        from: mailer.default_from(),
+        from: composer.default_from(),
         reply_to: Some(mailbox(&recipient.name, &recipient.email)?),
         subject: format!("{} declined to sign \"{}\"", recipient.name, document.title),
         html,
@@ -120,7 +122,7 @@ pub fn declined(
 
 /// Completion email to the owner (`recipient = None`) or to one signer.
 pub fn completed(
-    mailer: &Mailer,
+    composer: &Composer,
     config: &Config,
     document: &Document,
     owner: &User,
@@ -153,7 +155,7 @@ pub fn completed(
             "Open PaperSign",
         ),
     };
-    let (html, text) = mailer.render(
+    let (html, text) = composer.render(
         "completed",
         context! {
             name => name,
@@ -167,7 +169,7 @@ pub fn completed(
     )?;
     Ok(Email {
         to: mailbox(name, email)?,
-        from: mailer.default_from(),
+        from: composer.default_from(),
         reply_to: recipient
             .map(|_| mailbox(&owner.name, &owner.email))
             .transpose()?,
@@ -182,12 +184,12 @@ pub fn completed(
 }
 
 pub fn welcome(
-    mailer: &Mailer,
+    composer: &Composer,
     user: &User,
     invited_by_name: &str,
     invited_by_email: &str,
 ) -> anyhow::Result<Email> {
-    let (html, text) = mailer.render(
+    let (html, text) = composer.render(
         "welcome",
         context! {
             name => &user.name,
@@ -197,7 +199,7 @@ pub fn welcome(
     )?;
     Ok(Email {
         to: mailbox(&user.name, &user.email)?,
-        from: mailer.default_from(),
+        from: composer.default_from(),
         reply_to: Some(mailbox(invited_by_name, invited_by_email)?),
         subject: format!("{invited_by_name} added you to PaperSign"),
         html,

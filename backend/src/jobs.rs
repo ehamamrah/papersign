@@ -18,8 +18,8 @@ use tokio::{
 };
 
 use crate::{
-    mail::messages,
     models::{RECIPIENT_COLUMNS, Recipient, USER_COLUMNS, User},
+    modules::notifications::messages,
     services::{
         audit::{self, Actor},
         documents,
@@ -284,7 +284,7 @@ async fn perform(state: &AppState, job: Job) -> anyhow::Result<()> {
     if let Job::FinalizeDocument { document_id } = job {
         return crate::services::finalize::run(state, document_id).await;
     }
-    let mailer = &state.mailer;
+    let (composer, mail) = (&state.composer, &state.mail);
     let config = &state.config;
     let mut conn = state.db.acquire().await?;
     match job {
@@ -306,9 +306,10 @@ async fn perform(state: &AppState, job: Job) -> anyhow::Result<()> {
                 return Ok(());
             }
             let owner = documents::user(&mut conn, document.owner_id).await?;
-            let email =
-                messages::signing_request(mailer, config, &document, &owner, &recipient, reminder)?;
-            mailer.send(email).await?;
+            let email = messages::signing_request(
+                composer, config, &document, &owner, &recipient, reminder,
+            )?;
+            mail.send(email).await?;
             if !reminder {
                 audit::log(
                     &mut conn,
@@ -337,7 +338,7 @@ async fn perform(state: &AppState, job: Job) -> anyhow::Result<()> {
             reason,
         } => {
             let email = messages::cancelled(
-                mailer,
+                composer,
                 messages::Cancellation {
                     recipient_name: &recipient_name,
                     recipient_email: &recipient_email,
@@ -347,7 +348,7 @@ async fn perform(state: &AppState, job: Job) -> anyhow::Result<()> {
                     reason: reason.as_deref(),
                 },
             )?;
-            mailer.send(email).await?;
+            mail.send(email).await?;
         }
         Job::RecipientDeclined { recipient_id } => {
             let Some(recipient) = find_recipient(&mut conn, recipient_id).await? else {
@@ -357,8 +358,7 @@ async fn perform(state: &AppState, job: Job) -> anyhow::Result<()> {
                 .await?
                 .context("document vanished")?;
             let owner = documents::user(&mut conn, document.owner_id).await?;
-            mailer
-                .send(messages::declined(mailer, &document, &owner, &recipient)?)
+            mail.send(messages::declined(composer, &document, &owner, &recipient)?)
                 .await?;
         }
         Job::DocumentCompleted {
@@ -383,7 +383,7 @@ async fn perform(state: &AppState, job: Job) -> anyhow::Result<()> {
             drop(conn);
             let pdf = state.storage.read(&signed_path).await?;
             let email = messages::completed(
-                mailer,
+                composer,
                 config,
                 &document,
                 &owner,
@@ -391,7 +391,7 @@ async fn perform(state: &AppState, job: Job) -> anyhow::Result<()> {
                 recipient,
                 pdf,
             )?;
-            mailer.send(email).await?;
+            mail.send(email).await?;
         }
         Job::Welcome {
             user_id,
@@ -404,14 +404,13 @@ async fn perform(state: &AppState, job: Job) -> anyhow::Result<()> {
                     .fetch_optional(&mut *conn)
                     .await?;
             if let Some(user) = user {
-                mailer
-                    .send(messages::welcome(
-                        mailer,
-                        &user,
-                        &invited_by_name,
-                        &invited_by_email,
-                    )?)
-                    .await?;
+                mail.send(messages::welcome(
+                    composer,
+                    &user,
+                    &invited_by_name,
+                    &invited_by_email,
+                )?)
+                .await?;
             }
         }
         Job::FinalizeDocument { .. } => unreachable!("handled above"),
