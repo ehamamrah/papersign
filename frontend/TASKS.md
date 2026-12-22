@@ -12,8 +12,8 @@ step and push after each phase (see AGENT.md "Git").
 - [x] AppShell (desktop sidebar / mobile top bar + drawer), UserMenu
 
 ## 2. API & auth
-- [x] `lib/api/types.ts` mirroring every contract schema (v1.1.2)
-- [x] `lib/api/client.ts` (envelope unwrap, ApiError, bearer, 401 handling, arrayBuffer/blob helpers, multipart upload with progress via XHR)
+- [x] API types mirroring every contract schema (v1.1.2); now in each module's `types.ts`
+- [x] `shared/api` client (envelope unwrap, ApiError, bearer, 401 handling, arrayBuffer/blob helpers, multipart upload with progress via XHR)
 - [x] AuthProvider + guards (setup redirect, auth required, admin only)
 - [x] Setup, Login, Profile pages
 - [x] Optional dev-only mock API
@@ -24,7 +24,7 @@ step and push after each phase (see AGENT.md "Git").
 - [x] Upload: drag & drop + picker, PDF-only, 20 MB check, progress, redirect to editor
 
 ## 4. PDF
-- [x] `lib/pdf.ts` (client-only dynamic import, worker)
+- [x] `shared/pdf/pdfjs.ts` (client-only dynamic import, worker)
 - [x] `PdfPage` (HiDPI canvas, overlay children, size reporting, lazy render)
 - [x] `PdfDocument` (all pages, zoom, page labels)
 
@@ -70,3 +70,11 @@ step and push after each phase (see AGENT.md "Git").
 - [x] `npm run build` passes with zero type/lint errors; `docker build -t papersign-frontend ./frontend` succeeds
 - [x] `README.md`
 - [x] Re-read `../contracts/CHANGE_REQUESTS.md`; acknowledge backend entries
+
+## 11. Modular monolith
+- [x] Move everything into `app`, `features`, `entities`, `shared` and `mocks`, each module with a public `index.ts`
+- [x] Decouple the API client from the domains and the dev mock (injectable transport)
+- [x] Query keys, cache updates and shared rules in the entities
+- [x] Split the large views (dashboard, upload, detail, editor, signing, team, profile) and the mock backend
+- [x] ESLint module boundaries, each rule checked against a planted violation
+- [x] Compare DOM, screenshots and API requests with the previous version

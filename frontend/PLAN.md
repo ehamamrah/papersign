@@ -2,39 +2,9 @@
 
 ## Structure
 
-```
-src/
-  app/
-    layout.tsx                 root: fonts, <Providers> (QueryClient, Auth, Toasts)
-    (auth)/setup/page.tsx      first admin
-    (auth)/login/page.tsx
-    (app)/layout.tsx           AppShell + auth guard (client)
-    (app)/page.tsx             dashboard (or (app)/documents/page.tsx with redirect from /)
-    (app)/documents/new/page.tsx
-    (app)/documents/[id]/page.tsx        detail
-    (app)/documents/[id]/edit/page.tsx   editor (draft only, else redirect to detail)
-    (app)/team/page.tsx        admin only
-    (app)/profile/page.tsx
-    sign/[token]/page.tsx      public signing, standalone layout
-    not-found.tsx
-  lib/
-    api/client.ts              fetch wrapper: /api base, bearer, envelope unwrap, ApiError(code,message,details), 401 → logout
-    api/types.ts               TS mirror of contracts/openapi.yaml
-    api/{auth,users,documents,signing}.ts
-    api/mock.ts                dev-only mock (NEXT_PUBLIC_MOCK_API)
-    auth.tsx                   AuthProvider/useAuth (token in localStorage, me query, setup check)
-    pdf.ts                     pdfjs loader + render helpers (client only)
-    geometry.ts                px ↔ normalized, clamp, default sizes
-    colors.ts                  recipient palette
-    signature.ts               typed signature → PNG, trim canvas
-  components/
-    ui/          Button, Input, Select, Switch, Dialog, Sheet (bottom sheet), Badge, Card, Skeleton, EmptyState, Toaster, ConfirmDialog, Spinner, DropdownMenu
-    layout/      AppShell (sidebar desktop / top bar + drawer mobile), UserMenu
-    pdf/         PdfDocument (loads ArrayBuffer), PdfPage (HiDPI canvas + overlay children, reports size, lazy via IntersectionObserver)
-    editor/      FieldPalette, FieldBox, RecipientsPanel, FieldProperties, SendDialog, EditorToolbar
-    signing/     SignField, SignatureSheet, ProgressHeader, FieldSheet
-    documents/   StatusBadge, DocumentRow, RecipientList, AuditTrail
-```
+Modular monolith: `app → features → entities → shared`. The layers, their rules and the folder tree are in
+[README.md](README.md#architecture); `eslint.boundaries.mjs` enforces them. This replaced the original
+`components/` + `lib/` layout, see Deviations.
 
 ## Routing & guards (client-side)
 - On boot `GET /api/setup`; if `needs_setup` → `/setup`.
@@ -89,3 +59,13 @@ src/
   the same state during development.
 - **Shared PDF component:** `PdfPages` (stacked pages with an overlay render-prop) replaces the planned
   `PdfDocument`. Zoom is owned by the editor toolbar.
+- **Feature modules instead of `components/` + `lib/`.** The first version grouped files by technical kind, so
+  any screen could reach into any other and a few views mixed requests, state and markup in 400 to 600 lines.
+  Code is now grouped by feature and entity, each with a public `index.ts`, and large views are split into
+  a container, single-purpose hooks and presentational components.
+- **The API client has an injectable transport** (`setTransport`). It used to import the mock itself. Now
+  `app/providers.tsx` installs the mock in development and the client knows neither the mock nor any endpoint.
+- **Route guards live in `entities/session`**, not in the auth feature. Every signed-in page needs them, and
+  exporting them next to the login form would put that form in every page's bundle.
+- **Entity modules cost some repeated code.** The bundler treats an entity as one unit, so a route that uses
+  part of `entities/document` gets all of it (about 3 KB before compression).

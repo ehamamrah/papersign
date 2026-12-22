@@ -16,17 +16,21 @@ external signers fill and sign **smoothly on any phone**.
   `npm run build` (type-check + lint) and by running the app.
 - No AI/assistant attribution anywhere (code, comments, docs, commits).
 
-## Git: commit and push as you go
-Many small, logical commits, never one big commit. Commit after each meaningful piece of work,
-push after each phase. The backend agent shares **the same working tree and branch** at the same time, so:
-- Stage only your own paths: `frontend/...` plus the specific `contracts/` files you changed.
-  Never `git add -A`, `git add .` or `git commit -a`.
-- Commit with a pathspec: `git add <paths> && git commit -m "<msg>" -- <paths>`.
-- Push with plain `git push origin main`. Never pull, rebase, stash, reset, checkout, amend or force-push.
-  If a push is rejected, stop and report it.
-- On `index.lock` errors wait a few seconds and retry.
+## Git: branch, then pull request
+`main` is protected: never push to it. Work on a branch, push it, and let it reach `main` through a pull
+request with green CI. Make many small, logical commits, never one big commit, and push as you go.
+- Branch from an up-to-date `main`, e.g. `feat/frontend-templates`; push with `git push -u origin <branch>`.
+- The backend agent works at the same time. Use your own git worktree, and stage only your own paths:
+  `frontend/...` plus the specific `contracts/` files you changed. Never `git add -A` or `git commit -a`.
+- Never force-push, skip hooks with `--no-verify`, or use a bare `git stash` (worktrees share the stash).
+- Every commit passes `npm run typecheck` and `npm run lint`.
 - Conventional Commits, e.g. `feat(frontend): add drag-and-drop field editor`. No Co-Authored-By lines.
 - Never commit `node_modules/`, `.next/`, `.env*` (except `.env.example`).
+
+## Code structure
+The app is a modular monolith: `app → features → entities → shared`. Read "Architecture" in `README.md`
+before adding or moving code. `eslint.boundaries.mjs` enforces the rules; fix the design instead of
+disabling them.
 
 ## Prior art (read-only reference)
 An earlier Vue implementation of this same frontend against this same contract exists in git
@@ -36,7 +40,8 @@ idiomatically in React/Next.js; don't restore or check out files. Never read `ba
 
 ## Talking to the backend agent
 Read `../contracts/README.md` first. In short:
-- `openapi.yaml` is law. Hand-write TS types in `src/lib/api/types.ts` mirroring the schemas 1:1.
+- `openapi.yaml` is law. Hand-write TS types mirroring the schemas 1:1, in the module that owns them:
+  `src/entities/{document,user,session}/types.ts`, or `src/features/<name>/types.ts` when only one feature uses them.
   Honor CR-001 (geometry relative to the page as displayed: pdf.js `page.getViewport({ scale })`,
   no rotation override) and CR-002 (`error.details` keys `fields[<index>].<attr>` / `fields.<id>` / `consent`).
 - The backend may not be running while you work. Build against the contract; a dev-only mock

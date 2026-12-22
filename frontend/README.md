@@ -34,8 +34,8 @@ backend before requests reach Next.js.
 `NEXT_PUBLIC_MOCK_API=true` (with `npm run dev` only) serves the whole API from memory and persists
 it in `localStorage` (`papersign.mock.v2`; clear it to reseed). Sign in as `admin@example.com` /
 `password` (admin) or `morgan@example.com` / `password` (member). Demo signing links:
-`/sign/demo` (awaiting your signature) and `/sign/demo-done` (completed). The mock is compiled out of
-production builds.
+`/sign/demo` (awaiting your signature) and `/sign/demo-done` (completed). The mock lives in
+`src/mocks` and is left out of production builds.
 
 ## Scripts
 
@@ -44,7 +44,7 @@ production builds.
 | `npm run dev` | Dev server with HMR |
 | `npm run build` | ESLint (zero warnings) + type-check + production build (`.next/standalone`) |
 | `npm start` | Serve the production build with `next start` |
-| `npm run lint` | ESLint only |
+| `npm run lint` | ESLint only, including the module boundaries |
 | `npm run typecheck` | `tsc --noEmit` |
 
 ## Security and data integrity
@@ -71,31 +71,84 @@ A multi-stage build (deps → build → `node:24-alpine` runner) running `node s
 the standalone output as a non-root user on port 3000. In the full stack it is started by
 `docker compose` from the repository root, behind the `proxy` service.
 
-## Layout
+## Architecture
+
+The app is a modular monolith: one Next.js app made of modules with public entry points and a fixed
+dependency direction.
+
+```
+app  →  features  →  entities  →  shared
+```
+
+| Layer | Holds | May import |
+|---|---|---|
+| `src/app` | Routes, layouts, providers. Pages only pick the feature to show. | everything below |
+| `src/features/<name>` | One user-facing area: its screens, state and hooks | `entities`, `shared` |
+| `src/entities/<name>` | A domain concept several features use: types, API calls, query keys and cache updates, rules, small UI | `shared` |
+| `src/shared` | Code that knows nothing about documents, users or signing | other `shared` folders |
+| `src/mocks` | Dev-only fake backend, one file per domain | public types of the layers above |
 
 ```
 src/
   app/
     (auth)/login, (auth)/setup      sign-in and first-admin setup
-    (app)/                          authenticated app (AppShell + client auth guard)
-      page.tsx                      documents dashboard
-      documents/new                 upload
-      documents/[id]                detail: status, preview with values, recipients, audit trail
-      documents/[id]/edit           full-screen field editor
-      team, profile
+    (app)/                          signed-in area: dashboard, documents/new, documents/[id],
+                                    documents/[id]/edit, team, profile
     sign/[token]                    public signing page (no shell, no auth)
-  components/
-    ui/        buttons, inputs, dialog/bottom sheet, menus, toasts, confirm dialog…
-    layout/    app shell, user menu, auth guards
-    pdf/       pdf.js hooks, lazy HiDPI page, stacked pages with overlay slots
-    editor/    reducer, field box (move/resize), palette, recipients, properties, send dialog
-    documents/ status badges, rows, recipient timeline, audit trail, read-only field values
-    signing/   sign field overlay, signature sheet (draw/type), field sheet, outcome screens
-  lib/
-    api/       typed client (envelope unwrap, ApiError, bearer, upload progress), contract types, mock
-    auth.tsx   session context (token in localStorage)
-    geometry.ts, colors.ts, signature.ts, pdf.ts, format.ts
+    providers.tsx                   query client, session, toasts, confirm dialog, dev mock
+  features/
+    auth/  app-shell/  dashboard/  document-upload/  document-detail/
+    document-editor/  signing/  team/  profile/
+  entities/
+    document/   documents, recipients, fields and audit events
+    user/       workspace members
+    session/    who is signed in, route guards
+  shared/
+    api/        HTTP client, errors, token; knows no endpoint
+    pdf/        pdf.js loader, lazy HiDPI page, stacked pages with overlay slots
+    ui/         buttons, inputs, dialog/bottom sheet, menus, toasts, confirm dialog
+    lib/        formatting, small hooks, class names
+  mocks/
 ```
+
+### Rules
+
+1. Features never import each other. If two need the same thing, it moves to an entity (domain) or to
+   `shared` (generic). `app` puts features on a page together.
+2. Entities don't import each other. One exception: `entities/session` imports the `User` type.
+3. From outside, import a feature or entity only through its `index.ts` (`@/entities/document`). Inside a
+   module, use relative paths. `shared/api` also has an `index.ts`; other `shared` files are imported directly.
+4. `pdfjs-dist` and `signature_pad` are loaded with `import()` so they stay out of the initial bundles.
+
+`eslint.boundaries.mjs` enforces all four, so `npm run lint` and `npm run build` fail on a violation. A new
+top-level folder in `src/` gets the strictest rules until it is given its own.
+
+### Inside a module
+
+```
+features/document-editor/
+  index.ts     public API: only what app/ needs
+  model/       state, hooks and pure functions (no markup)
+  ui/          components
+```
+
+A page-level component such as `editor-view.tsx` calls the hooks and passes plain props to the rest. Hooks
+each have one job (`use-save-fields`, `use-unsaved-guard`). Rules without React, such as
+`signing-form.ts` or `editor-state.ts`, are plain functions. Use only the folders a module needs. An endpoint
+used by one feature stays there (`signing/api.ts`); one used by several belongs to an entity.
+
+Change cached server data through the entity's cache hook (`useDocumentCache`, `useUserCache`) rather than
+writing query keys by hand.
+
+### Add a feature
+
+1. Create `src/features/<name>/ui/<name>-view.tsx`, plus `model/` hooks when it has state or requests.
+2. Export the view from `src/features/<name>/index.ts`. Keep the list short: whatever a server page imports
+   from it lands in that route's bundle.
+3. Add `src/app/(app)/<route>/page.tsx` that renders the view.
+4. For a new endpoint, add its types and call next to the code that uses them, following
+   `../contracts/openapi.yaml`, and a handler in `src/mocks/`.
+5. Run `npm run lint && npm run typecheck`.
 
 ## Notes
 
