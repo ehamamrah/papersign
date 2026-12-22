@@ -1,9 +1,9 @@
 "use client";
 
-import type { ProfileUpdate } from "@/features/profile/types";
+import type { ProfileUpdate } from "../types";
 import { useState } from "react";
 import { useAuth } from "@/entities/session";
-import { updateProfile } from "@/features/profile/api";
+import { updateProfile } from "../api";
 import { shortDate } from "@/shared/lib/format";
 import { ApiError, errorMessage } from "@/shared/api";
 import { Avatar } from "@/shared/ui/avatar";

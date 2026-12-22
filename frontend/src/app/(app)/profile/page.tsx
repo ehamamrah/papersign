@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ProfileView } from "./profile-view";
+import { ProfileView } from "@/features/profile";
 
 // Client-rendered behind the auth gate, which withholds the page until the session is known.
 export const instant = false;

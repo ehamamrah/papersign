@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { TeamView } from "./team-view";
+import { TeamView } from "@/features/team";
 
 // Client-rendered behind the auth gate, which withholds the page until the session is known.
 export const instant = false;
