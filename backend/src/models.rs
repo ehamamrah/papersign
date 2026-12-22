@@ -4,7 +4,7 @@ use serde::Serialize;
 use sqlx::FromRow;
 use time::OffsetDateTime;
 
-use crate::{config::Config, crypto, timefmt};
+use crate::{config::Config, crypto, modules::audit::Actor, timefmt};
 
 // ------------------------------------------------------------------ rows
 
@@ -148,21 +148,6 @@ pub const FIELD_TYPES: [&str; 7] = [
 ];
 
 pub const DOCUMENT_STATUSES: [&str; 5] = ["draft", "sent", "completed", "declined", "voided"];
-
-#[derive(Debug, Clone, FromRow)]
-pub struct AuditEvent {
-    pub id: i64,
-    pub action: String,
-    pub actor_name: Option<String>,
-    pub actor_email: Option<String>,
-    pub ip: Option<String>,
-    pub user_agent: Option<String>,
-    pub metadata: serde_json::Value,
-    pub created_at: OffsetDateTime,
-}
-
-pub const AUDIT_COLUMNS: &str =
-    "id, action, actor_name, actor_email, ip, user_agent, metadata, created_at";
 
 // ------------------------------------------------------------------ JSON
 
@@ -319,34 +304,10 @@ pub struct DocumentJson {
     pub signed_file_sha256: Option<String>,
 }
 
-#[derive(Serialize)]
-pub struct AuditEventJson {
-    pub id: i64,
-    pub action: String,
-    pub actor_name: Option<String>,
-    pub actor_email: Option<String>,
-    pub ip_address: Option<String>,
-    pub user_agent: Option<String>,
-    pub metadata: serde_json::Value,
-    #[serde(with = "timefmt")]
-    pub created_at: OffsetDateTime,
+pub fn user_actor(user: &User) -> Actor {
+    Actor::user(user.id, &user.name, &user.email)
 }
 
-impl From<&AuditEvent> for AuditEventJson {
-    fn from(e: &AuditEvent) -> Self {
-        Self {
-            id: e.id,
-            action: e.action.clone(),
-            actor_name: e.actor_name.clone(),
-            actor_email: e.actor_email.clone(),
-            ip_address: e.ip.clone(),
-            user_agent: e.user_agent.clone(),
-            metadata: if e.metadata.is_object() {
-                e.metadata.clone()
-            } else {
-                serde_json::json!({})
-            },
-            created_at: e.created_at,
-        }
-    }
+pub fn recipient_actor(recipient: &Recipient) -> Actor {
+    Actor::recipient(recipient.id, &recipient.name, &recipient.email)
 }

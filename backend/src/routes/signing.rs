@@ -13,12 +13,12 @@ use crate::{
     client::ClientInfo,
     error::{AppError, AppResult},
     jobs::Job,
-    models::{Document, Recipient},
+    models::{Document, Recipient, recipient_actor},
+    modules::audit,
     platform::http::files::{content_disposition, pdf_response},
     platform::http::input::JsonObject,
     platform::validation::{Errors, opt_string},
     services::{
-        audit::{self, Actor},
         documents, send,
         signing::{self, blocked_message, blocked_reason},
     },
@@ -96,7 +96,7 @@ pub async fn show(
                 audit::Event {
                     document_id: document.id,
                     action: "recipient_viewed",
-                    actor: &Actor::recipient(&recipient),
+                    actor: &recipient_actor(&recipient),
                     recipient_id: None,
                     client: Some(&client),
                     metadata: json!({}),
@@ -216,7 +216,7 @@ pub async fn complete(
         audit::Event {
             document_id: document.id,
             action: "recipient_signed",
-            actor: &Actor::recipient(&recipient),
+            actor: &recipient_actor(&recipient),
             recipient_id: None,
             client: Some(&client),
             metadata: json!({
@@ -240,7 +240,7 @@ pub async fn complete(
             audit::Event {
                 document_id: document.id,
                 action: "document_completed",
-                actor: &Actor::recipient(&recipient),
+                actor: &recipient_actor(&recipient),
                 recipient_id: None,
                 client: Some(&client),
                 metadata: json!({ "recipient_count": recipients.len() }),
@@ -323,7 +323,7 @@ pub async fn decline(
         audit::Event {
             document_id: document.id,
             action: "recipient_declined",
-            actor: &Actor::recipient(&recipient),
+            actor: &recipient_actor(&recipient),
             recipient_id: None,
             client: Some(&client),
             metadata,

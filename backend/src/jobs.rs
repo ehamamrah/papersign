@@ -19,11 +19,9 @@ use tokio::{
 
 use crate::{
     models::{RECIPIENT_COLUMNS, Recipient, USER_COLUMNS, User},
+    modules::audit::{self, Actor},
     modules::notifications::messages,
-    services::{
-        audit::{self, Actor},
-        documents,
-    },
+    services::documents,
     state::AppState,
 };
 

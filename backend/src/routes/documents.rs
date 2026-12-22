@@ -16,9 +16,10 @@ use crate::{
     error::{AppError, AppResult},
     jobs::Job,
     models::{
-        AUDIT_COLUMNS, AuditEvent, AuditEventJson, DOCUMENT_COLUMNS, DOCUMENT_STATUSES, Document,
-        DocumentSummaryJson, OwnerRef, RECIPIENT_COLUMNS, Recipient,
+        DOCUMENT_COLUMNS, DOCUMENT_STATUSES, Document, DocumentSummaryJson, OwnerRef,
+        RECIPIENT_COLUMNS, Recipient, user_actor,
     },
+    modules::audit,
     modules::documents::files,
     platform::http::input::JsonObject,
     platform::validation::{Errors, opt_bool, opt_string},
@@ -26,10 +27,7 @@ use crate::{
         http::files::{content_disposition, pdf_response},
         pdf,
     },
-    services::{
-        audit::{self, Actor},
-        documents, send,
-    },
+    services::{documents, send},
     state::AppState,
 };
 
@@ -388,7 +386,7 @@ pub async fn create(
             audit::Event {
                 document_id: id,
                 action: "document_created",
-                actor: &Actor::user(&user),
+                actor: &user_actor(&user),
                 recipient_id: None,
                 client: Some(&client),
                 metadata: json!({ "file_name": file_name, "page_count": page_count, "sha256": sha256 }),
@@ -544,14 +542,12 @@ pub async fn audit_events(
     Path(id): Path<i64>,
 ) -> AppResult<Response> {
     let doc = documents::find_visible(&state.db, &user, id).await?;
-    let events = sqlx::query_as::<_, AuditEvent>(sql!(
-        "SELECT {AUDIT_COLUMNS} FROM audit_events WHERE document_id = $1 ORDER BY created_at, id"
-    ))
-    .bind(doc.id)
-    .fetch_all(&state.db)
-    .await?;
+    let events = audit::for_document(&state.db, doc.id).await?;
     Ok(data(
-        events.iter().map(AuditEventJson::from).collect::<Vec<_>>(),
+        events
+            .iter()
+            .map(audit::AuditEventJson::from)
+            .collect::<Vec<_>>(),
     ))
 }
 
@@ -618,7 +614,7 @@ pub async fn send(
         audit::Event {
             document_id: doc.id,
             action: "document_sent",
-            actor: &Actor::user(&user),
+            actor: &user_actor(&user),
             recipient_id: None,
             client: Some(&client),
             metadata: json!({
@@ -677,7 +673,7 @@ pub async fn void(
         audit::Event {
             document_id: doc.id,
             action: "document_voided",
-            actor: &Actor::user(&user),
+            actor: &user_actor(&user),
             recipient_id: None,
             client: Some(&client),
             metadata,
