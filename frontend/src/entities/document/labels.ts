@@ -8,14 +8,6 @@ export const documentStatusLabel: Record<DocumentStatus, string> = {
   voided: "Voided",
 };
 
-export const documentStatusTab: Record<DocumentStatus, string> = {
-  draft: "Drafts",
-  sent: "In progress",
-  completed: "Completed",
-  declined: "Declined",
-  voided: "Voided",
-};
-
 export const recipientStatusLabel: Record<RecipientStatus, string> = {
   pending: "Waiting",
   sent: "Sent",

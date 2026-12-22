@@ -3,7 +3,7 @@
 import { Download, Eye, FileText, MoreHorizontal, PencilLine, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type DocumentSummary, StatusBadge } from "@/entities/document";
+import { canDeleteDocument, signingProgress, StatusBadge, type DocumentSummary } from "@/entities/document";
 import { plural, relativeTime } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
 import {
@@ -13,7 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-import { RecipientStack, signingProgress } from "./recipient-stack";
+import { RecipientStack } from "./recipient-stack";
 
 const iconTone: Record<DocumentSummary["status"], string> = {
   draft: "bg-slate-100 text-slate-500",
@@ -23,7 +23,7 @@ const iconTone: Record<DocumentSummary["status"], string> = {
   voided: "bg-slate-100 text-slate-400",
 };
 
-export function documentHref(d: Pick<DocumentSummary, "id" | "status">) {
+function documentHref(d: Pick<DocumentSummary, "id" | "status">) {
   return d.status === "draft" ? `/documents/${d.id}/edit` : `/documents/${d.id}`;
 }
 
@@ -58,7 +58,6 @@ export function DocumentRow({
 }) {
   const router = useRouter();
   const href = documentHref(doc);
-  const canDelete = doc.status === "draft" || doc.status === "voided" || doc.status === "declined";
   const { signed, total } = signingProgress(doc.recipients);
 
   return (
@@ -117,7 +116,7 @@ export function DocumentRow({
               <Download /> Download signed PDF
             </DropdownMenuItem>
           ) : null}
-          {canDelete ? (
+          {canDeleteDocument(doc.status) ? (
             <>
               <DropdownMenuSeparator />
               <DropdownMenuItem danger onSelect={() => onDelete(doc)}>

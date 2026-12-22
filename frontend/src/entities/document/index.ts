@@ -1,7 +1,7 @@
 export { documentsApi } from "./api";
 export { colorMap, neutralColor, type RecipientColor } from "./colors";
 export { boxStyle, type Box } from "./geometry";
-export { auditActionLabel, documentStatusTab, fieldTypeLabel, recipientStatusLabel } from "./labels";
+export { auditActionLabel, fieldTypeLabel, recipientStatusLabel } from "./labels";
 export { documentKeys, useDocument, useDocumentCache, type DocumentListFilters } from "./queries";
 export { canDeleteDocument, orderedRecipients, signingProgress } from "./rules";
 export {
