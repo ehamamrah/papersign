@@ -4,3 +4,5 @@ pub mod audit;
 pub mod documents;
 pub mod finalization;
 pub mod notifications;
+#[allow(dead_code, unused_imports)] // wired together with documents
+pub mod signing;
