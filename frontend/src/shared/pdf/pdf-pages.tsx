@@ -1,7 +1,7 @@
 "use client";
 
-import type { PageSize, PDFDocumentProxy } from "./pdfjs";
 import { cn } from "@/shared/lib/utils";
+import type { PageSize, PDFDocumentProxy } from "./pdfjs";
 import { PdfPage } from "./pdf-page";
 
 /** All pages of a document stacked vertically, each with an overlay slot and an optional label. */
