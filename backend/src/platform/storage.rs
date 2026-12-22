@@ -1,32 +1,42 @@
-//! Files on the local filesystem under `STORAGE_DIR`, one folder per document:
-//! `documents/<id>/original.pdf` and `documents/<id>/signed.pdf`.
-//! Writes go to a temporary file that is fsynced and renamed into place.
+//! File storage behind a trait, so another backend (e.g. S3) can replace the
+//! local filesystem. Keys are relative paths chosen by the module that owns the file.
 
 use std::path::{Component, Path, PathBuf};
 
 use anyhow::{Context, bail};
-use tokio::io::AsyncWriteExt;
+use async_trait::async_trait;
+use tokio::io::{AsyncRead, AsyncWriteExt};
 
-#[derive(Clone)]
-pub struct Storage {
+/// An open file, read sequentially, and its size in bytes.
+pub struct StoredFile {
+    pub reader: Box<dyn AsyncRead + Send + Unpin>,
+    pub len: u64,
+}
+
+#[async_trait]
+pub trait FileStorage: Send + Sync {
+    /// Creates or replaces a file; readers never see a partial write.
+    async fn write(&self, key: &str, bytes: &[u8]) -> anyhow::Result<()>;
+    async fn read(&self, key: &str) -> anyhow::Result<Vec<u8>>;
+    /// Opens a file for streaming.
+    async fn open(&self, key: &str) -> anyhow::Result<StoredFile>;
+    /// Deletes everything stored under `prefix/`; not an error when there is nothing.
+    async fn delete_all(&self, prefix: &str) -> anyhow::Result<()>;
+}
+
+/// Files under `STORAGE_DIR`. Writes go to a temporary file that is fsynced and
+/// renamed into place.
+pub struct LocalStorage {
     root: PathBuf,
 }
 
-impl Storage {
+impl LocalStorage {
     pub async fn new(root: PathBuf) -> anyhow::Result<Self> {
         tokio::fs::create_dir_all(root.join("documents"))
             .await
             .with_context(|| format!("cannot create storage directory {}", root.display()))?;
         tokio::fs::create_dir_all(root.join("tmp")).await?;
         Ok(Self { root })
-    }
-
-    pub fn original_key(document_id: i64) -> String {
-        format!("documents/{document_id}/original.pdf")
-    }
-
-    pub fn signed_key(document_id: i64) -> String {
-        format!("documents/{document_id}/signed.pdf")
     }
 
     fn resolve(&self, key: &str) -> anyhow::Result<PathBuf> {
@@ -36,8 +46,11 @@ impl Storage {
         }
         Ok(self.root.join(rel))
     }
+}
 
-    pub async fn write(&self, key: &str, bytes: &[u8]) -> anyhow::Result<()> {
+#[async_trait]
+impl FileStorage for LocalStorage {
+    async fn write(&self, key: &str, bytes: &[u8]) -> anyhow::Result<()> {
         let path = self.resolve(key)?;
         let dir = path.parent().context("storage key without parent")?;
         tokio::fs::create_dir_all(dir).await?;
@@ -60,30 +73,30 @@ impl Storage {
         result.with_context(|| format!("cannot write {}", path.display()))
     }
 
-    pub async fn read(&self, key: &str) -> anyhow::Result<Vec<u8>> {
+    async fn read(&self, key: &str) -> anyhow::Result<Vec<u8>> {
         let path = self.resolve(key)?;
         tokio::fs::read(&path)
             .await
             .with_context(|| format!("cannot read {}", path.display()))
     }
 
-    /// Opens a stored file for streaming; returns it with its size in bytes.
-    pub async fn open(&self, key: &str) -> anyhow::Result<(tokio::fs::File, u64)> {
+    async fn open(&self, key: &str) -> anyhow::Result<StoredFile> {
         let path = self.resolve(key)?;
         let file = tokio::fs::File::open(&path)
             .await
             .with_context(|| format!("cannot open {}", path.display()))?;
         let len = file.metadata().await?.len();
-        Ok((file, len))
+        Ok(StoredFile {
+            reader: Box::new(file),
+            len,
+        })
     }
 
-    /// Removes a document's folder (best effort).
-    pub async fn delete_document(&self, document_id: i64) {
-        let dir = self.root.join(format!("documents/{document_id}"));
-        if let Err(err) = tokio::fs::remove_dir_all(&dir).await
-            && err.kind() != std::io::ErrorKind::NotFound
-        {
-            tracing::warn!(document_id, error = %err, "could not remove document files");
+    async fn delete_all(&self, prefix: &str) -> anyhow::Result<()> {
+        let dir = self.resolve(prefix)?;
+        match tokio::fs::remove_dir_all(&dir).await {
+            Err(err) if err.kind() != std::io::ErrorKind::NotFound => Err(err.into()),
+            _ => Ok(()),
         }
     }
 }

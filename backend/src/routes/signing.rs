@@ -125,7 +125,7 @@ pub async fn file(
         return Err(AppError::not_found());
     }
     pdf_response(
-        &state.storage,
+        &*state.storage,
         &document.original_path,
         content_disposition("inline", &document.file_name),
     )
@@ -148,7 +148,7 @@ pub async fn signed_file(
         }
     };
     pdf_response(
-        &state.storage,
+        &*state.storage,
         path,
         content_disposition("attachment", &document.signed_file_name()),
     )
