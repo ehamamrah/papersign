@@ -3,7 +3,7 @@
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useMemo, useReducer, useState } from "react";
 import { colorMap, neutralColor, useDocumentCache, type Document } from "@/entities/document";
-import { errorMessage } from "@/shared/api";
+import { errorMessage, isNotFound } from "@/shared/api";
 import { useLatest } from "@/shared/lib/hooks";
 import { buttonClasses } from "@/shared/ui/button";
 import { Dialog } from "@/shared/ui/dialog";
@@ -82,7 +82,8 @@ export function EditorView() {
   });
 
   if (docQ.isPending) return <FullPageLoader label="Loading document" />;
-  if (docQ.isError || !doc) {
+  // A failed background refresh keeps showing what we have, unless the document is really gone.
+  if (!doc || isNotFound(docQ.error)) {
     return (
       <div className="flex min-h-dvh items-center justify-center">
         <EmptyState

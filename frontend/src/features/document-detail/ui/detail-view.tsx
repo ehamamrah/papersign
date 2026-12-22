@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo } from "react";
 import { colorMap } from "@/entities/document";
-import { errorMessage } from "@/shared/api";
+import { errorMessage, isNotFound } from "@/shared/api";
 import { useDocumentTitle } from "@/shared/lib/hooks";
 import { buttonClasses } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
@@ -28,7 +28,8 @@ export function DetailView() {
   useDocumentTitle(doc?.title);
 
   if (docQ.isPending) return <DetailSkeleton />;
-  if (docQ.isError || !doc) {
+  // A failed background refresh keeps showing what we have, unless the document is really gone.
+  if (!doc || isNotFound(docQ.error)) {
     return (
       <EmptyState
         icon={<FileText />}
