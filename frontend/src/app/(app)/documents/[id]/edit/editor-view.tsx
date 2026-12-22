@@ -23,7 +23,8 @@ import { SendDialog } from "@/components/editor/send-dialog";
 import { FullPageLoader } from "@/shared/ui/full-page-loader";
 import { PdfPages } from "@/shared/pdf/pdf-pages";
 import { PdfError, PdfSkeleton } from "@/shared/pdf/pdf-states";
-import { useElementWidth, usePdf } from "@/shared/pdf/use-pdf";
+import { useElementWidth } from "@/shared/lib/use-element-width";
+import { usePdf } from "@/shared/pdf/use-pdf";
 import { Button, buttonClasses } from "@/shared/ui/button";
 import { useConfirm } from "@/shared/ui/confirm-dialog";
 import { Dialog } from "@/shared/ui/dialog";
@@ -431,7 +432,7 @@ export function EditorView() {
         >
           <div className="mx-auto w-max min-w-full px-3 py-6 pb-28 sm:px-8 sm:py-8 lg:pb-8">
             {pdf.error ? (
-              <PdfError error={pdf.error} />
+              <PdfError message={errorMessage(pdf.error, "The file may be damaged.")} />
             ) : !pdf.doc || containerWidth === 0 ? (
               <PdfSkeleton width={Math.min(fitWidth, 720)} />
             ) : (
