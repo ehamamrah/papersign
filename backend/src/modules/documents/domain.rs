@@ -11,7 +11,6 @@ pub struct Document {
     pub owner_id: i64,
     pub title: String,
     pub message: Option<String>,
-    #[sqlx(try_from = "String")]
     pub status: DocumentStatus,
     pub sequential_signing: bool,
     pub page_count: i32,
@@ -59,7 +58,6 @@ pub struct Recipient {
     pub name: String,
     pub email: String,
     pub signing_order: i32,
-    #[sqlx(try_from = "String")]
     pub status: RecipientStatus,
     pub(super) token_salt: Vec<u8>,
     pub sent_at: Option<OffsetDateTime>,
