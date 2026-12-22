@@ -6,6 +6,7 @@ pub mod crypto;
 pub mod db;
 pub mod error;
 pub mod http;
+#[allow(dead_code, unused_imports)] // replaces crate::jobs once the modules are wired
 pub mod jobs;
 pub mod mail;
 pub mod pdf;

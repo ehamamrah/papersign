@@ -1,22 +1,13 @@
-//! Durable background jobs.
+//! Durable background jobs stored in the `jobs` table (owned by this module).
+//!
+//! Jobs are enqueued inside the same transaction as the state change that needs
+//! them, so nothing is lost on a crash or restart. What a job does is defined by
+//! the module that registers a handler for it; nothing here knows any job kind.
 
-use std::sync::Arc;
+mod queue;
+mod registry;
+mod worker;
 
-use tokio::sync::Notify;
-
-/// Wakes the worker right after a transaction that enqueued jobs is committed.
-#[derive(Clone, Default)]
-pub struct WorkerSignal {
-    notify: Arc<Notify>,
-}
-
-impl WorkerSignal {
-    /// Call after committing. Harmless when there is nothing to run.
-    pub fn wake(&self) {
-        self.notify.notify_one();
-    }
-
-    pub async fn woken(&self) {
-        self.notify.notified().await;
-    }
-}
+pub use queue::{Job, WorkerSignal, delete_finished, enqueue, enqueue_many};
+pub use registry::{JobHandler, JobRegistry};
+pub use worker::Worker;
