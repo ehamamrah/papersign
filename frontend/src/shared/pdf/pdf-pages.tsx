@@ -1,6 +1,6 @@
 "use client";
 
-import type { PageSize, PDFDocumentProxy } from "@/lib/pdf";
+import type { PageSize, PDFDocumentProxy } from "./pdfjs";
 import { cn } from "@/shared/lib/utils";
 import { PdfPage } from "./pdf-page";
 
