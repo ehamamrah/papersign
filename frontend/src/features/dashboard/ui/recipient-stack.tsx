@@ -36,8 +36,3 @@ export function RecipientStack({ recipients, max = 4 }: { recipients: Recipient[
     </div>
   );
 }
-
-export function signingProgress(recipients: Recipient[]) {
-  const signed = recipients.filter((r) => r.status === "signed").length;
-  return { signed, total: recipients.length };
-}
