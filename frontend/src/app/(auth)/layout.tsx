@@ -1,5 +1,6 @@
 import { Suspense } from "react";
-import { AuthShell, GuestOnly } from "@/features/auth";
+import { GuestOnly } from "@/entities/session";
+import { AuthShell } from "@/features/auth";
 import { FullPageLoader } from "@/shared/ui/full-page-loader";
 
 // Auth state lives in localStorage, so this segment only renders in the browser.
