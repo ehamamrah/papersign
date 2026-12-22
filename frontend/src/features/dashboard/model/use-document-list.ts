@@ -9,7 +9,7 @@ const PER_PAGE = 20;
 
 export type Scope = DocumentListFilters["scope"];
 
-/** Filter state plus the matching page of documents. Changing a filter goes back to page 1. */
+/** Search, status and scope plus the matching page of documents. Changing any of them goes back to page 1. */
 export function useDocumentList({ canSeeAll }: { canSeeAll: boolean }) {
   const [status, setStatus] = useState<DocumentStatus | undefined>();
   const [search, setSearch] = useState("");
