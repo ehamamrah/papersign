@@ -3,9 +3,9 @@
 import { Copy, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { type Box, boxStyle, FieldIcon, fieldTypeLabel, type RecipientColor } from "@/entities/document";
-import { clampBox, MIN_FIELD_PX, toNormalized } from "@/features/document-editor/model/geometry";
+import { clampBox, MIN_FIELD_PX, toNormalized } from "../model/geometry";
 import { cn } from "@/shared/lib/utils";
-import type { EditorField } from "./editor-state";
+import type { EditorField } from "../model/editor-state";
 
 export interface DropTarget {
   page: number;

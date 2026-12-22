@@ -13,7 +13,7 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Select } from "@/shared/ui/select";
 import { SwitchRow } from "@/shared/ui/switch";
-import type { EditorField } from "./editor-state";
+import type { EditorField } from "../model/editor-state";
 
 const labelPlaceholder: Record<FieldType, string> = {
   signature: "e.g. Tenant signature",

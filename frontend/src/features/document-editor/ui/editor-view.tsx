@@ -12,13 +12,13 @@ import {
   makeField,
   mapFieldErrors,
   toInput,
-} from "@/components/editor/editor-state";
-import { EditorToolbar } from "@/components/editor/editor-toolbar";
-import { type DropTarget, FieldBox } from "@/components/editor/field-box";
-import { FieldPalette } from "@/components/editor/field-palette";
-import { FieldProperties, PropertiesEmpty } from "@/components/editor/field-properties";
-import { RecipientsPanel } from "@/components/editor/recipients-panel";
-import { SendDialog } from "@/components/editor/send-dialog";
+} from "../model/editor-state";
+import { EditorToolbar } from "./editor-toolbar";
+import { type DropTarget, FieldBox } from "./field-box";
+import { FieldPalette } from "./field-palette";
+import { FieldProperties, PropertiesEmpty } from "./field-properties";
+import { RecipientsPanel } from "./recipients-panel";
+import { SendDialog } from "./send-dialog";
 import {
   colorMap,
   type Document,
@@ -28,7 +28,7 @@ import {
   fieldTypeLabel,
   neutralColor,
 } from "@/entities/document";
-import { defaultSize, toNormalized } from "@/features/document-editor/model/geometry";
+import { defaultSize, toNormalized } from "../model/geometry";
 import { ApiError, errorMessage } from "@/shared/api";
 import { useDocumentTitle, useLatest } from "@/shared/lib/hooks";
 import { useElementWidth } from "@/shared/lib/use-element-width";
