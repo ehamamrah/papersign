@@ -243,7 +243,9 @@ pub fn validate_submission(
             );
             continue;
         };
-        let id = entry.get("id").and_then(crate::input::as_i64);
+        let id = entry
+            .get("id")
+            .and_then(crate::platform::validation::as_i64);
         let Some(field) = id.and_then(|id| own_fields.iter().find(|f| f.id == id)) else {
             match id {
                 Some(id) => add(

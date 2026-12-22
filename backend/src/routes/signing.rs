@@ -12,10 +12,11 @@ use super::data;
 use crate::{
     client::ClientInfo,
     error::{AppError, AppResult},
-    input::{Errors, JsonObject, opt_string},
     jobs::Job,
     models::{Document, Recipient},
     platform::http::files::{content_disposition, pdf_response},
+    platform::http::input::JsonObject,
+    platform::validation::{Errors, opt_string},
     services::{
         audit::{self, Actor},
         documents, send,

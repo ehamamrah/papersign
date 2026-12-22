@@ -10,11 +10,12 @@ use crate::{
     auth::AdminUser,
     crypto,
     error::{AppError, AppResult},
-    input::{
-        Errors, JsonObject, opt_bool, opt_string, validate_email, validate_name, validate_password,
-    },
     jobs::Job,
     models::{USER_COLUMNS, User, UserJson},
+    platform::http::input::JsonObject,
+    platform::validation::{
+        Errors, opt_bool, opt_string, validate_email, validate_name, validate_password,
+    },
     state::AppState,
 };
 
